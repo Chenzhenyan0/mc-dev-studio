@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { createHash } from 'node:crypto'
 import JSZip from 'jszip'
 import { VanillaAssetService, pngDimensions } from '../src/main/vanillaAssets'
 
@@ -69,6 +70,38 @@ test('选择非 jar 或损坏 jar 返回明确不可用状态', async () => {
     const result = await service.chooseJar(bad, '1.21.11')
     expect(result.available).toBe(false)
     expect(result.error).toMatch(/客户端|jar|读取/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('在线下载客户端 jar 支持官方源与镜像源，并校验 SHA-1 与持久化来源', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mcstudio-assets-download-'))
+  const jar = await makeFakeClientJar()
+  const sha1 = createHash('sha1').update(jar).digest('hex')
+  const urls: string[] = []
+  const jsonReader = async (url: string) => {
+    urls.push(url)
+    if (url === 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json') {
+      return { versions: [{ id: '1.21.11', type: 'release', url: 'https://meta.test/1.21.11.json' }] }
+    }
+    if (url === 'https://meta.test/1.21.11.json') {
+      return { downloads: { client: { url: 'https://client.test/1.21.11.jar', sha1, size: jar.length } } }
+    }
+    throw new Error(`unexpected metadata url: ${url}`)
+  }
+  const downloader = async (url: string) => { urls.push(url); return jar }
+  try {
+    const official = new VanillaAssetService(join(dir, 'official'), downloader, jsonReader)
+    const officialInfo = await official.downloadClientJar('1.21.11', 'official')
+    expect(officialInfo).toMatchObject({ available: true, source: 'official', assetVersion: '1.21.11' })
+    expect(existsSync(officialInfo.jarPath!)).toBe(true)
+    expect(JSON.parse(readFileSync(join(dir, 'official', 'studio-settings.json'), 'utf8')).assetSource).toBe('official')
+
+    const mirror = new VanillaAssetService(join(dir, 'mirror'), downloader, jsonReader, downloader)
+    const mirrorInfo = await mirror.downloadClientJar('1.21.11', 'mirror')
+    expect(mirrorInfo).toMatchObject({ available: true, source: 'mirror' })
+    expect(urls).toContain('https://bmclapi2.bangbang93.com/version/1.21.11/client')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

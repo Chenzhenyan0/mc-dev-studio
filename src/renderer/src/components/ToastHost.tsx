@@ -1,3 +1,4 @@
+// Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 import { useStudio } from '../store'
 
@@ -6,7 +7,7 @@ export default function ToastHost() {
   const dismiss = useStudio((state) => state.dismissToast)
   if (toasts.length === 0) return null
   return (
-    <div className="toast-host" aria-live="polite" aria-atomic="false">
+    <div className="ux toast-host" aria-live="polite" aria-atomic="false">
       {toasts.map((toast) => (
         <div key={toast.id} className={`toast ${toast.kind}`} role={toast.kind === 'error' ? 'alert' : 'status'}>
           <span className="toast-icon">

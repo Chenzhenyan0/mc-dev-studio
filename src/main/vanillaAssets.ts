@@ -1,10 +1,14 @@
-import { readFile, readdir, stat, writeFile, mkdir } from 'node:fs/promises'
+import { readFile, readdir, stat, writeFile, mkdir, rename, unlink } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
 import { basename, extname, join } from 'node:path'
+import http from 'node:http'
+import https from 'node:https'
 import { fromBuffer } from 'yauzl'
 import { parseItemId } from '../shared/minecraft/items'
-import type { VanillaAssetInfo } from '../shared/ipc'
+import { VERSIONS } from '../shared/minecraft/versions'
+import type { AssetSource, VanillaAssetInfo } from '../shared/ipc'
 
 export interface TextureBufferResult {
   texturePath: string
@@ -15,6 +19,10 @@ export interface TextureBufferResult {
 
 const MAX_TEXTURE_BYTES = 8 * 1024 * 1024
 const MAX_TEXTURES = 12000
+const OFFICIAL_MANIFEST = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
+const MIRROR_BASE = 'https://bmclapi2.bangbang93.com'
+const DOWNLOAD_TIMEOUT_MS = 3 * 60 * 1000
+const MAX_CLIENT_JAR_BYTES = 512 * 1024 * 1024
 const TRANSPARENT_PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l8h6WQAAAABJRU5ErkJggg==', 'base64')
 
 const BLOCK_ALIASES: Record<string, string> = {
@@ -53,6 +61,17 @@ interface JarCache {
   info: VanillaAssetInfo
 }
 
+interface StudioSettings {
+  vanillaJar?: string
+  assetSource?: 'local' | AssetSource
+}
+
+interface ClientDownloadMeta {
+  url: string
+  sha1: string
+  size: number
+}
+
 function parseNumericVersion(value: string): number[] | null {
   const match = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(value)
   return match ? [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)] : null
@@ -67,8 +86,7 @@ function versionDistance(requested: string, actual: string): number {
   return Math.abs(a[2] - b[2])
 }
 
-function extractZipEntries(buffer: Buffer, keep: (name: string, size: number) => boolean): Promise<Map<string, Buffer>> {
-  return new Promise<Map<string, Buffer>>((resolvePromise, reject) => {
+function extractZipEntries(buffer: Buffer, keep: (name: string, size: number) => boolean): Promise<Map<string, Buffer>> {  return new Promise<Map<string, Buffer>>((resolvePromise, reject) => {
     fromBuffer(buffer, { lazyEntries: true }, (error, zip) => {
       if (error || !zip) {
         reject(new Error('无法读取所选客户端 jar，文件可能不是有效的 Minecraft 客户端。'))
@@ -127,36 +145,193 @@ function extractZipEntries(buffer: Buffer, keep: (name: string, size: number) =>
   })
 }
 
+function downloadBuffer(url: string, timeoutMs: number, redirects = 0): Promise<Buffer> {  return new Promise((resolvePromise, reject) => {
+    if (redirects > 5) {
+      reject(new Error('下载重定向次数过多。'))
+      return
+    }
+    const transport = url.startsWith('https:') ? https : http
+    const request = transport.get(url, { headers: { 'User-Agent': 'MC Dev Studio/0.4.0' } }, (response) => {
+      const status = response.statusCode ?? 0
+      if (status >= 300 && status < 400 && response.headers.location) {
+        response.resume()
+        const next = new URL(response.headers.location, url).toString()
+        downloadBuffer(next, timeoutMs, redirects + 1).then(resolvePromise, reject)
+        return
+      }
+      if (status !== 200) {
+        response.resume()
+        reject(new Error(`下载失败：HTTP ${status}`))
+        return
+      }
+      const chunks: Buffer[] = []
+      let total = 0
+      response.on('data', (chunk: Buffer) => {
+        total += chunk.length
+        if (total > MAX_CLIENT_JAR_BYTES) {
+          response.destroy()
+          reject(new Error('客户端 jar 超过 512 MB 上限。'))
+          return
+        }
+        chunks.push(chunk)
+      })
+      response.on('end', () => resolvePromise(Buffer.concat(chunks, total)))
+      response.on('error', reject)
+    })
+    request.setTimeout(timeoutMs, () => request.destroy(new Error('下载超时，请检查网络或切换素材源。')))
+    request.on('error', reject)
+  })
+}
+
+async function downloadFetch(url: string, timeoutMs: number): Promise<Buffer> {
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'MC Dev Studio/0.4.0' },
+    signal: AbortSignal.timeout(timeoutMs)
+  })
+  if (!response.ok) throw new Error(`下载失败：HTTP ${response.status}`)
+  return Buffer.from(await response.arrayBuffer())
+}
+
 export class VanillaAssetService {
   private readonly userData: string
+  private readonly downloadImpl: (url: string, timeoutMs: number) => Promise<Buffer>
+  private readonly jsonImpl: (url: string) => Promise<any>
+  private readonly mirrorDownloadImpl: (url: string, timeoutMs: number) => Promise<Buffer>
   private preferredJar: string | null = null
+  private settings: StudioSettings | null = null
   private cache: JarCache | null = null
 
-  constructor(userData: string) {
+  constructor(
+    userData: string,
+    downloadImpl: (url: string, timeoutMs: number) => Promise<Buffer> = downloadBuffer,
+    jsonImpl: (url: string) => Promise<any> = async (url) => JSON.parse((await downloadBuffer(url, 30000)).toString('utf8').replace(/^\uFEFF/, '')),
+    mirrorDownloadImpl: (url: string, timeoutMs: number) => Promise<Buffer> = downloadFetch
+  ) {
     this.userData = userData
+    this.downloadImpl = downloadImpl
+    this.jsonImpl = jsonImpl
+    this.mirrorDownloadImpl = mirrorDownloadImpl
   }
 
   private settingsPath(): string {
     return join(this.userData, 'studio-settings.json')
   }
 
-  private async readPreferredJar(): Promise<string | null> {
-    if (this.preferredJar) return this.preferredJar
+  private async readSettings(): Promise<StudioSettings> {
+    if (this.settings) return this.settings
     try {
       const text = await readFile(this.settingsPath(), 'utf8')
-      const parsed = JSON.parse(text) as { vanillaJar?: unknown }
-      if (typeof parsed.vanillaJar === 'string' && parsed.vanillaJar) {
-        this.preferredJar = parsed.vanillaJar
-        return this.preferredJar
-      }
-    } catch { /* no saved setting */ }
+      const parsed = JSON.parse(text) as StudioSettings
+      this.settings = parsed && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      this.settings = {}
+    }
+    return this.settings
+  }
+
+  private async readPreferredJar(): Promise<string | null> {
+    if (this.preferredJar) return this.preferredJar
+    const settings = await this.readSettings()
+    if (typeof settings.vanillaJar === 'string' && settings.vanillaJar) {
+      this.preferredJar = settings.vanillaJar
+      return this.preferredJar
+    }
     return null
   }
 
-  private async savePreferredJar(jarPath: string): Promise<void> {
+  private async savePreferredJar(jarPath: string, source: 'local' | AssetSource = 'local'): Promise<void> {
     this.preferredJar = jarPath
+    this.settings = { ...(await this.readSettings()), vanillaJar: jarPath, assetSource: source }
     await mkdir(this.userData, { recursive: true })
-    await writeFile(this.settingsPath(), JSON.stringify({ vanillaJar: jarPath }, null, 2) + '\n', 'utf8')
+    await writeFile(this.settingsPath(), JSON.stringify(this.settings, null, 2) + '\n', 'utf8')
+  }
+
+  private async fetchJson(url: string): Promise<any> {
+    return this.jsonImpl(url)
+  }
+
+  private async clientDownloadMeta(version: string): Promise<ClientDownloadMeta> {
+    try {
+      const manifest = await this.fetchJson(OFFICIAL_MANIFEST)
+      const release = Array.isArray(manifest?.versions)
+        ? manifest.versions.find((item: any) => item?.id === version && item?.type === 'release')
+        : null
+      if (!release?.url) throw new Error('官方版本清单中找不到该版本。')
+      const metadata = await this.fetchJson(release.url)
+      const client = metadata?.downloads?.client
+      if (typeof client?.url !== 'string' || typeof client?.sha1 !== 'string' || !Number.isFinite(client?.size)) {
+        throw new Error('官方版本元数据缺少客户端下载信息。')
+      }
+      return { url: client.url, sha1: client.sha1, size: client.size }
+    } catch (officialError) {
+      try {
+        const metadata = await this.fetchJson(`${MIRROR_BASE}/version/${encodeURIComponent(version)}/json`)
+        const client = metadata?.downloads?.client
+        if (typeof client?.url !== 'string' || typeof client?.sha1 !== 'string' || !Number.isFinite(client?.size)) {
+          throw new Error('镜像版本元数据缺少客户端下载信息。')
+        }
+        return { url: client.url, sha1: client.sha1, size: client.size }
+      } catch {
+        throw officialError instanceof Error ? officialError : new Error('无法获取版本元数据。')
+      }
+    }
+  }
+
+  async downloadClientJar(version: string, source: AssetSource): Promise<VanillaAssetInfo> {
+    const requestedVersion = version.trim()
+    if (!VERSIONS.some((item) => item.id === requestedVersion)) {
+      return { available: false, requestedVersion, error: `不支持的 Minecraft Java 版本：${requestedVersion || '（空）'}。` }
+    }
+    let temp: string | null = null
+    try {
+      const metadata = await this.clientDownloadMeta(requestedVersion)
+      const dir = join(this.userData, 'client-jars')
+      await mkdir(dir, { recursive: true })
+      let target = join(dir, `${requestedVersion}-${source}.jar`)
+      if (existsSync(target)) {
+        try {
+          const info = await this.loadJar(target, requestedVersion, requestedVersion, source)
+          await this.savePreferredJar(target, source)
+          return info
+        } catch {
+          await unlink(target).catch(() => undefined)
+        }
+      }
+      const url = source === 'mirror'
+        ? `${MIRROR_BASE}/version/${encodeURIComponent(requestedVersion)}/client`
+        : metadata.url
+      let usedSource = source
+      let fallbackFrom: AssetSource | undefined
+      let buffer: Buffer
+      try {
+        buffer = source === 'mirror'
+          ? await this.mirrorDownloadImpl(url, 20000)
+          : await this.downloadImpl(url, DOWNLOAD_TIMEOUT_MS)
+      } catch (error) {
+        if (source !== 'mirror') throw error
+        buffer = await this.downloadImpl(metadata.url, DOWNLOAD_TIMEOUT_MS)
+        usedSource = 'official'
+        fallbackFrom = 'mirror'
+        target = join(dir, `${requestedVersion}-official.jar`)
+      }
+      if (buffer.length !== metadata.size) {
+        throw new Error(`客户端 jar 大小不符（期望 ${metadata.size} 字节，实际 ${buffer.length} 字节）。`)
+      }
+      const sha1 = createHash('sha1').update(buffer).digest('hex').toLowerCase()
+      if (sha1 !== metadata.sha1.toLowerCase()) {
+        throw new Error('客户端 jar 的 SHA-1 校验失败，下载可能不完整。')
+      }
+      temp = `${target}.${Date.now()}.part`
+      await writeFile(temp, buffer)
+      await rename(temp, target)
+      temp = null
+      const info = await this.loadJar(target, requestedVersion, requestedVersion, usedSource)
+      await this.savePreferredJar(target, usedSource)
+      return fallbackFrom ? { ...info, fallbackFrom } : info
+    } catch (error) {
+      if (temp) await unlink(temp).catch(() => undefined)
+      return { available: false, requestedVersion, error: error instanceof Error ? error.message : '下载 Minecraft 客户端失败。' }
+    }
   }
 
   private candidateMinecraftDirs(): string[] {
@@ -216,7 +391,7 @@ export class VanillaAssetService {
     return null
   }
 
-  private async loadJar(jarPath: string, requestedVersion: string, assetVersionHint?: string): Promise<VanillaAssetInfo> {
+  private async loadJar(jarPath: string, requestedVersion: string, assetVersionHint?: string, source: 'local' | AssetSource = 'local'): Promise<VanillaAssetInfo> {
     const buffer = await readFile(jarPath)
     const embedded = await extractZipEntries(buffer, (name, size) => {
       if (size > MAX_TEXTURE_BYTES) return false
@@ -260,7 +435,8 @@ export class VanillaAssetService {
       assetVersion,
       jarPath,
       itemTextures,
-      blockTextures
+      blockTextures,
+      source
     }
     this.cache = { jarPath, assetVersion, textures, models, info }
     return info
@@ -278,7 +454,8 @@ export class VanillaAssetService {
       }
     }
     try {
-      return await this.loadJar(located.jar, requestedVersion, located.version)
+      const settings = await this.readSettings()
+      return await this.loadJar(located.jar, requestedVersion, located.version, settings.assetSource ?? 'local')
     } catch (error) {
       this.cache = null
       return { available: false, requestedVersion, error: error instanceof Error ? error.message : '原版素材加载失败。' }
@@ -290,8 +467,8 @@ export class VanillaAssetService {
       return { available: false, requestedVersion, error: '请选择 Minecraft 客户端 .jar 文件，而不是文件夹。' }
     }
     try {
-      const info = await this.loadJar(jarPath, requestedVersion)
-      await this.savePreferredJar(jarPath)
+      const info = await this.loadJar(jarPath, requestedVersion, undefined, 'local')
+      await this.savePreferredJar(jarPath, 'local')
       return info
     } catch (error) {
       return { available: false, requestedVersion, error: error instanceof Error ? error.message : '原版素材加载失败。' }

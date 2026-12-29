@@ -12,6 +12,7 @@ const api: StudioApi = {
   appInfo: () => ipcRenderer.invoke(IPC.appInfo),
   loadVanillaAssets: (version) => ipcRenderer.invoke(IPC.assetsLoad, version),
   chooseVanillaJar: (version) => ipcRenderer.invoke(IPC.assetsChoose, version),
+  downloadVanillaClient: (request) => ipcRenderer.invoke(IPC.assetsDownload, request),
   copyVanillaTexture: (itemId) => ipcRenderer.invoke(IPC.assetsCopyTexture, itemId),
   exportModuleFolder: (request) => ipcRenderer.invoke(IPC.moduleExportFolder, request),
   exportModuleZip: (request) => ipcRenderer.invoke(IPC.moduleExportZip, request),

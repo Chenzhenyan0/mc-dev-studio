@@ -6,6 +6,8 @@ import { validatePluginProject } from '../../../shared/modules/pluginproject'
 import { validateResourcePack } from '../../../shared/modules/resourcepack'
 import { useAi } from '../aiStore'
 import { useStudio, type ModuleKind } from '../store'
+import LucianModelPicker from './LucianModelPicker'
+import LucianSwitch from './LucianSwitch'
 
 type ContextModule = 'datapack' | 'resourcepack' | 'plugin' | 'mod'
 
@@ -79,6 +81,7 @@ export default function AIAssistantWorkspace() {
   const [modelOptions, setModelOptions] = useState<string[]>([])
   const [modelsLoading, setModelsLoading] = useState(false)
   const [modelError, setModelError] = useState<string | null>(null)
+  const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [input, setInput] = useState('')
   const [savingConfig, setSavingConfig] = useState(false)
 
@@ -92,7 +95,7 @@ export default function AIAssistantWorkspace() {
   const configured = Boolean(config?.hasKey && config.baseUrl && config.model)
   const contextPreview = useMemo(() => buildContext(contextModule), [contextModule, messages.length])
 
-  async function fetchModels() {
+  async function fetchModels(openPicker = true) {
     setModelsLoading(true)
     setModelError(null)
     try {
@@ -103,6 +106,7 @@ export default function AIAssistantWorkspace() {
       }
       setModelOptions(result.models)
       if (!model.trim() && result.models.length > 0) setModel(result.models[0])
+      if (openPicker) setModelPickerOpen(true)
       toast('success', `已获取 ${result.models.length} 个模型`, result.models.slice(0, 5).join('、') + (result.models.length > 5 ? '…' : ''))
     } catch (error) {
       setModelError(error instanceof Error ? error.message : '无法获取模型列表。')
@@ -125,8 +129,9 @@ export default function AIAssistantWorkspace() {
         return
       }
       setApiKey('')
+      setModelPickerOpen(false)
       toast('success', 'AI 配置已保存', 'API Key 不会回显，也不会传入渲染进程。')
-      void fetchModels()
+      void fetchModels(false)
       if (testAfter) {
         setTesting(true)
         const result = await testConnection()
@@ -172,7 +177,7 @@ export default function AIAssistantWorkspace() {
         </div>
 
         <div className="ai-context-bar">
-          <label className="ai-context-toggle"><input type="checkbox" checked={useContext} onChange={(event) => setUseContext(event.target.checked)} />附带当前项目上下文</label>
+          <LucianSwitch checked={useContext} onChange={setUseContext} label="附带当前项目上下文" />
           <select value={contextModule} onChange={(event) => setContextModule(event.target.value as ContextModule)} aria-label="选择上下文工作台">
             {(Object.keys(CONTEXT_LABELS) as ContextModule[]).map((key) => <option key={key} value={key}>{CONTEXT_LABELS[key]}</option>)}
           </select>
@@ -227,10 +232,19 @@ export default function AIAssistantWorkspace() {
               <p className="field-hint">例如 <code>https://api.openai.com/v1</code>、<code>https://api.deepseek.com/v1</code> 或本地兼容服务。</p>
             </div>
             <div className="field-block">
-              <div className="field-label-row"><label htmlFor="ai-model">模型名称</label><button type="button" className="link-btn" onClick={() => void fetchModels()} disabled={modelsLoading || (!apiKey.trim() && !config?.hasKey)}>{modelsLoading ? '获取中…' : '获取模型列表'}</button></div>
-              <input id="ai-model" className="plain-input" value={model} onChange={(event) => setModel(event.target.value)} placeholder={DEFAULT_MODEL} spellCheck={false} autoComplete="off" list="ai-model-options" />
+              <div className="field-label-row">
+                <label htmlFor="ai-model">模型名称</label>
+                <button type="button" className="model-fetch-btn" onClick={() => void fetchModels(true)} disabled={modelsLoading || (!apiKey.trim() && !config?.hasKey)}>
+                  <RefreshCw size={12} className={modelsLoading ? 'spin' : undefined} />{modelsLoading ? '获取中…' : '获取模型列表'}
+                </button>
+              </div>
+              <div className="model-field-row">
+                <input id="ai-model" className="plain-input" value={model} onChange={(event) => setModel(event.target.value)} placeholder={DEFAULT_MODEL} spellCheck={false} autoComplete="off" list="ai-model-options" />
+                {modelOptions.length > 0 && <button type="button" className="soft-btn model-select-btn" onClick={() => setModelPickerOpen((open) => !open)}>{modelPickerOpen ? '收起模型' : '选择模型'}</button>}
+              </div>
               <datalist id="ai-model-options">{modelOptions.map((item) => <option key={item} value={item} />)}</datalist>
-              {modelOptions.length > 0 && <p className="field-hint">已从服务端获取 {modelOptions.length} 个模型，可从输入框下拉选择。</p>}
+              {modelPickerOpen && <LucianModelPicker models={modelOptions} value={model} onChange={(next) => { setModel(next); setModelPickerOpen(false) }} onClose={() => setModelPickerOpen(false)} />}
+              {modelOptions.length > 0 && <p className="field-hint">已从服务端获取 {modelOptions.length} 个模型，可用“选择模型”搜索或直接输入模型 ID。</p>}
               {modelError && <p className="field-error" role="alert"><AlertCircle size={14} /><span>{modelError}</span></p>}
             </div>
             <div className="field-block">

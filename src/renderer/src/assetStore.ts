@@ -1,12 +1,13 @@
 import { create } from 'zustand'
-import type { VanillaAssetInfo } from '../../shared/ipc'
+import type { AssetSource, VanillaAssetInfo } from '../../shared/ipc'
 
 interface AssetState {
-  status: 'idle' | 'loading' | 'ready' | 'missing'
+  status: 'idle' | 'loading' | 'downloading' | 'ready' | 'missing'
   requestedVersion: string
   info: VanillaAssetInfo | null
   load: (version: string) => Promise<void>
   chooseJar: (version: string) => Promise<void>
+  downloadClient: (version: string, source: AssetSource) => Promise<{ ok: boolean; error?: string; info?: VanillaAssetInfo }>
 }
 
 export const useAssets = create<AssetState>()((set, get) => ({
@@ -42,6 +43,24 @@ export const useAssets = create<AssetState>()((set, get) => ({
       else set({ status: 'missing', requestedVersion: version, info: result.ok ? result : { available: false, requestedVersion: version, error: result.error } })
     } catch (error) {
       set({ status: 'missing', requestedVersion: version, info: { available: false, requestedVersion: version, error: error instanceof Error ? error.message : '原版素材加载失败。' } })
+    }
+  },
+  downloadClient: async (version, source) => {
+    if (!window.studio?.downloadVanillaClient) return { ok: false, error: '当前不在 Electron 窗口中运行。' }
+    set({ status: 'downloading', requestedVersion: version, info: { available: false, requestedVersion: version, error: '正在下载客户端 jar…' } })
+    try {
+      const result = await window.studio.downloadVanillaClient({ version, source })
+      if (result.ok && result.available) {
+        set({ status: 'ready', requestedVersion: version, info: result })
+        return { ok: true, info: result }
+      }
+      const error = result.ok ? result.error : result.error
+      set({ status: 'missing', requestedVersion: version, info: { available: false, requestedVersion: version, error } })
+      return { ok: false, error }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '下载 Minecraft 客户端失败。'
+      set({ status: 'missing', requestedVersion: version, info: { available: false, requestedVersion: version, error: message } })
+      return { ok: false, error: message }
     }
   }
 }))

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { extname } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { IPC, type AiChatRequest, type AiChatResult, type AiConfigResult, type AiConfigSaveRequest, type AiModelsRequest, type AiModelsResult, type AppInfoResult, type AssetLoadResult, type CopyTextureResult, type ExportRequest, type ExportResult, type ImportResult, type ModuleExportRequest, type ModuleExportResult, type OpenProjectResult, type PickPngResult, type RevealResult, type SaveProjectRequest, type SaveProjectResult } from '../shared/ipc'
+import { IPC, type AiChatRequest, type AiChatResult, type AiConfigResult, type AiConfigSaveRequest, type AiModelsRequest, type AiModelsResult, type AppInfoResult, type AssetDownloadRequest, type AssetLoadResult, type CopyTextureResult, type ExportRequest, type ExportResult, type ImportResult, type ModuleExportRequest, type ModuleExportResult, type OpenProjectResult, type PickPngResult, type RevealResult, type SaveProjectRequest, type SaveProjectResult } from '../shared/ipc'
 import { slugifyFileStem } from '../shared/domain/paths'
 import type { VanillaAssetService } from './vanillaAssets'
 import type { AiConfigStore } from './aiConfigStore'
@@ -203,6 +203,17 @@ ${context ? `\n以下是用户当前工作区的只读上下文，可能不完�
       const chosen = picked.filePaths[0]
       if (picked.canceled || !chosen) return { ok: false, canceled: true }
       const info = await vanillaAssets.chooseJar(chosen, typeof version === 'string' ? version : '1.21.11')
+      return { ok: true, ...info }
+    } catch (error) {
+      return { ok: false, error: messageOf(error) }
+    }
+  })
+
+  ipcMain.handle(IPC.assetsDownload, async (_event, raw: AssetDownloadRequest): Promise<AssetLoadResult> => {
+    try {
+      const version = typeof raw?.version === 'string' ? raw.version : ''
+      const source = raw?.source === 'mirror' ? 'mirror' : 'official'
+      const info = await vanillaAssets.downloadClientJar(version, source)
       return { ok: true, ...info }
     } catch (error) {
       return { ok: false, error: messageOf(error) }

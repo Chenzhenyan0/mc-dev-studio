@@ -36,12 +36,15 @@ try {
 
   // Keep the public certificate next to the installers; never keep the private PFX.
   const releaseDir = join(root, 'release')
+  const packageVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
   writeFileSync(join(releaseDir, 'MC Dev Studio - Chen_Zhenyan.cer'), readFileSync(cer))
   const signable = []
   const unpackedExe = join(releaseDir, 'win-unpacked', 'MC Dev Studio.exe')
   if (statSync(unpackedExe).isFile()) signable.push(unpackedExe)
-  const setup = readdirSync(releaseDir).find((name) => /^MC Dev Studio Setup .*\.exe$/i.test(name))
-  if (setup) signable.push(join(releaseDir, setup))
+  const setupName = `MC Dev Studio Setup ${packageVersion}.exe`
+  const setup = readdirSync(releaseDir).find((name) => name === setupName)
+  if (!setup) throw new Error(`Expected installer not found: ${setupName}`)
+  signable.push(join(releaseDir, setup))
   const certInfo = output(powershell, ['-NoProfile', '-Command', `(Get-AuthenticodeSignature -FilePath '${signable[0]?.replace(/'/g, "''")}').SignerCertificate.Subject`])
   console.log('CODE_SIGNING: certificate subject =', certInfo)
   console.log('CODE_SIGNING: signed files =', signable.map((file) => file.slice(root.length + 1)).join(', '))

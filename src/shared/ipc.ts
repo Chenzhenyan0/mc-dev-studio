@@ -10,6 +10,7 @@ export const IPC = {
   appInfo: 'studio:app-info',
   assetsLoad: 'studio:assets-load',
   assetsChoose: 'studio:assets-choose',
+  assetsDownload: 'studio:assets-download',
   assetsCopyTexture: 'studio:assets-copy-texture',
   moduleExportFolder: 'studio:module-export-folder',
   moduleExportZip: 'studio:module-export-zip',
@@ -96,6 +97,13 @@ export interface PickedPng {
 
 export type PickPngResult = PickedPng | Failure
 
+export type AssetSource = 'official' | 'mirror'
+
+export interface AssetDownloadRequest {
+  version: string
+  source: AssetSource
+}
+
 export interface VanillaAssetInfo {
   available: boolean
   requestedVersion: string
@@ -103,6 +111,8 @@ export interface VanillaAssetInfo {
   jarPath?: string
   itemTextures?: number
   blockTextures?: number
+  source?: 'local' | AssetSource
+  fallbackFrom?: AssetSource
   error?: string
 }
 
@@ -172,6 +182,7 @@ export interface StudioApi {
   appInfo(): Promise<AppInfoResult>
   loadVanillaAssets(version: string): Promise<AssetLoadResult>
   chooseVanillaJar(version: string): Promise<AssetLoadResult>
+  downloadVanillaClient(request: AssetDownloadRequest): Promise<AssetLoadResult>
   copyVanillaTexture(itemId: string): Promise<CopyTextureResult>
   exportModuleFolder(request: ModuleExportRequest): Promise<ModuleExportResult>
   exportModuleZip(request: ModuleExportRequest & { suggestedFileName: string }): Promise<ModuleExportResult>
