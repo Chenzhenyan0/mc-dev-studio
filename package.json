@@ -1,42 +1,21 @@
 {
   "name": "mc-dev-studio",
-  "version": "0.3.0",
-  "description": "MC Dev Studio · Minecraft Java 版一体化开发工坊",
-  "author": "Chen_Zhenyan (陈真研)",
+  "version": "0.1.0",
+  "description": "Minecraft Java 版离线数据包工作台",
+  "author": "MC Dev Studio",
   "private": true,
   "main": "out/main/index.js",
-  "engines": {
-    "node": ">=22.13.0"
-  },
+  "engines": {"node": ">=22.13.0"},
   "scripts": {
-    "dev": "node scripts/dev.mjs",
-    "start": "node scripts/start.mjs",
+    "dev": "electron-vite dev",
+    "start": "electron .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --pool=threads --maxWorkers=2",
-    "test:watch": "vitest",
     "build": "npm run typecheck && electron-vite build",
-    "verify": "npm run typecheck && npm test && npm run build",
-    "e2e": "node tests/e2e/electron.e2e.mjs",
-    "verify:versions": "node scripts/verify-versions.mjs",
-    "generate:icons": "node scripts/generate-icons.mjs",
-    "dist": "npm run build && node scripts/dist-signed.mjs",
-    "dist:win": "npm run build && node scripts/dist-signed.mjs --nsis",
-    "dist:portable": "npm run build && node scripts/dist-signed.mjs --zip"
-  },
-  "dependencies": {
-    "@codemirror/lang-json": "^6.0.2",
-    "@codemirror/language": "^6.11.3",
-    "@codemirror/state": "^6.5.2",
-    "@codemirror/view": "^6.38.6",
-    "@lezer/highlight": "^1.2.1",
-    "ajv": "^8.17.1",
-    "jszip": "^3.10.1",
-    "lucide-react": "^1.0.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "yauzl": "^3.3.0",
-    "zod": "^4.0.0",
-    "zustand": "^5.0.8"
+    "smoke": "node tests/smoke.mjs",
+    "dist": "npm run build && electron-builder --win nsis zip --x64",
+    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "dist:portable": "npm run build && electron-builder --win zip --x64"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -47,9 +26,14 @@
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
+    "lucide-react": "^1.0.0",
     "playwright-core": "^1.60.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "typescript": "~5.9.3",
     "vite": "^8.0.0",
-    "vitest": "^5.0.0"
-  }
+    "vitest": "^5.0.0",
+    "zod": "^4.0.0"
+  },
+  "dependencies": {"jszip":"^3.10.1", "yauzl":"^3.3.0"}
 }

@@ -3,9 +3,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   main: { build: { externalizeDeps: false } },
-  preload: { build: { externalizeDeps: false } },
-  renderer: {
-    plugins: [react()],
-    build: { chunkSizeWarningLimit: 1800 }
-  }
+  preload: {},
+  renderer: { plugins: [react()] }
 })
