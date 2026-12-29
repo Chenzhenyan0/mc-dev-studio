@@ -1,0 +1,1283 @@
+{
+  "source": {
+    "kind": "official-client-version-json+community-item-registry",
+    "provider": "Mojang piston-meta / piston-data; PrismarineJS/minecraft-data (item registry only)",
+    "verifiedAt": "2026-12-29",
+    "method": "Range-extracted version.json from every official client jar from 1.13 through the latest release; item existence checked against minecraft-data and official item definitions for 1.21.4+."
+  },
+  "defaultVersion": "1.21.11",
+  "releases": [
+    {
+      "id": "1.13",
+      "releasedAt": "2018-07-18",
+      "dataVersion": 1519,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 0,
+      "jarSha1": "c0b970952cdd279912da384cdbfc0c26e6c6090b",
+      "packSource": "pinned-wiki"
+    },
+    {
+      "id": "1.13.1",
+      "releasedAt": "2018-08-22",
+      "dataVersion": 1521,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 1,
+      "jarSha1": "8de235e5ec3a7fce168056ea395d21cbdec18d7c",
+      "packSource": "pinned-wiki"
+    },
+    {
+      "id": "1.13.2",
+      "releasedAt": "2018-10-22",
+      "dataVersion": 1631,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 2,
+      "jarSha1": "30bfe37a8db404db11c7edf02cb5165817afb4d9",
+      "packSource": "pinned-wiki"
+    },
+    {
+      "id": "1.14",
+      "releasedAt": "2019-04-23",
+      "dataVersion": 1952,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 3,
+      "jarSha1": "7a762a59345c13af7d87111207a93f5a8607f6c0",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.14.1",
+      "releasedAt": "2019-05-13",
+      "dataVersion": 1957,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 4,
+      "jarSha1": "55ba86ddcbc3579397f41910463ffd4056e1e523",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.14.2",
+      "releasedAt": "2019-05-27",
+      "dataVersion": 1963,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 5,
+      "jarSha1": "ca6c5a139045967229975c0c0b7f93e78b4314c2",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.14.3",
+      "releasedAt": "2019-06-24",
+      "dataVersion": 1968,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 6,
+      "jarSha1": "af100b34ec7ef2b8b9cf7775b544d21d690dddec",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.14.4",
+      "releasedAt": "2019-07-19",
+      "dataVersion": 1976,
+      "javaVersion": 8,
+      "pack": {
+        "major": 4,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 4,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 7,
+      "jarSha1": "8c325a0c5bd674dd747d6ebaa4c791fd363ad8a9",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.15",
+      "releasedAt": "2019-12-09",
+      "dataVersion": 2225,
+      "javaVersion": 8,
+      "pack": {
+        "major": 5,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 5,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 8,
+      "jarSha1": "7b07fd09d1e3aae1bc7a1304fedc73bfe5d81800",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.15.1",
+      "releasedAt": "2019-12-16",
+      "dataVersion": 2227,
+      "javaVersion": 8,
+      "pack": {
+        "major": 5,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 5,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 9,
+      "jarSha1": "8b11614bea9293592a947ea8f4fd72981ea66677",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.15.2",
+      "releasedAt": "2020-01-17",
+      "dataVersion": 2230,
+      "javaVersion": 8,
+      "pack": {
+        "major": 5,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 5,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 10,
+      "jarSha1": "e3f78cd16f9eb9a52307ed96ebec64241cc5b32d",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.16",
+      "releasedAt": "2020-06-23",
+      "dataVersion": 2566,
+      "javaVersion": 8,
+      "pack": {
+        "major": 5,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 5,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 11,
+      "jarSha1": "228fdf45541c4c2fe8aec4f20e880cb8fcd46621",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.16.1",
+      "releasedAt": "2020-06-24",
+      "dataVersion": 2567,
+      "javaVersion": 8,
+      "pack": {
+        "major": 5,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 5,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 12,
+      "jarSha1": "c9abbe8ee4fa490751ca70635340b7cf00db83ff",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.16.2",
+      "releasedAt": "2020-08-11",
+      "dataVersion": 2578,
+      "javaVersion": 8,
+      "pack": {
+        "major": 6,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 6,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 13,
+      "jarSha1": "653e97a2d1d76f87653f02242d243cdee48a5144",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.16.3",
+      "releasedAt": "2020-09-10",
+      "dataVersion": 2580,
+      "javaVersion": 8,
+      "pack": {
+        "major": 6,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 6,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 14,
+      "jarSha1": "1321521b2caf934f7fc9665aab7e059a7b2bfcdf",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.16.4",
+      "releasedAt": "2020-10-29",
+      "dataVersion": 2584,
+      "javaVersion": 8,
+      "pack": {
+        "major": 6,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 6,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 15,
+      "jarSha1": "1952d94a0784e7abda230aae6a1e8fc0522dba99",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.16.5",
+      "releasedAt": "2021-01-14",
+      "dataVersion": 2586,
+      "javaVersion": 8,
+      "pack": {
+        "major": 6,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 6,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 16,
+      "jarSha1": "37fd3c903861eeff3bc24b71eed48f828b5269c8",
+      "packSource": "mcmeta-summary"
+    },
+    {
+      "id": "1.17",
+      "releasedAt": "2021-06-08",
+      "dataVersion": 2724,
+      "javaVersion": 16,
+      "pack": {
+        "major": 7,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 7,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 17,
+      "jarSha1": "1cf89c77ed5e72401b869f66410934804f3d6f52",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.17.1",
+      "releasedAt": "2021-07-06",
+      "dataVersion": 2730,
+      "javaVersion": 16,
+      "pack": {
+        "major": 7,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 7,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 18,
+      "jarSha1": "8d9b65467c7913fcf6f5b2e729d44a1e00fde150",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.18",
+      "releasedAt": "2021-11-30",
+      "dataVersion": 2860,
+      "javaVersion": 17,
+      "pack": {
+        "major": 8,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 8,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 19,
+      "jarSha1": "d49eb6caed53d23927648c97451503442f9e26fd",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.18.1",
+      "releasedAt": "2021-12-10",
+      "dataVersion": 2865,
+      "javaVersion": 17,
+      "pack": {
+        "major": 8,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 8,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 20,
+      "jarSha1": "7e46fb47609401970e2818989fa584fd467cd036",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.18.2",
+      "releasedAt": "2022-02-28",
+      "dataVersion": 2975,
+      "javaVersion": 17,
+      "pack": {
+        "major": 9,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 8,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 21,
+      "jarSha1": "2e9a3e3107cca00d6bc9c97bf7d149cae163ef21",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.19",
+      "releasedAt": "2022-06-07",
+      "dataVersion": 3105,
+      "javaVersion": 17,
+      "pack": {
+        "major": 10,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 9,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 22,
+      "jarSha1": "c0898ec7c6a5a2eaa317770203a1554260699994",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.19.1",
+      "releasedAt": "2022-07-27",
+      "dataVersion": 3117,
+      "javaVersion": 17,
+      "pack": {
+        "major": 10,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 9,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 23,
+      "jarSha1": "90d438c3e432add8848a9f9f368ce5a52f6bc4a7",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.19.2",
+      "releasedAt": "2022-08-05",
+      "dataVersion": 3120,
+      "javaVersion": 17,
+      "pack": {
+        "major": 10,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 9,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": false,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 24,
+      "jarSha1": "055b30d860ead928cba3849ba920c88b6950b654",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.19.3",
+      "releasedAt": "2022-12-07",
+      "dataVersion": 3218,
+      "javaVersion": 17,
+      "pack": {
+        "major": 10,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 12,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": false,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 25,
+      "jarSha1": "977727ec9ab8b4631e5c12839f064092f17663f8",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.19.4",
+      "releasedAt": "2023-03-14",
+      "dataVersion": 3337,
+      "javaVersion": 17,
+      "pack": {
+        "major": 12,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 13,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 26,
+      "jarSha1": "958928a560c9167687bea0cefeb7375da1e552a8",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20",
+      "releasedAt": "2023-06-02",
+      "dataVersion": 3463,
+      "javaVersion": 17,
+      "pack": {
+        "major": 15,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 15,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 27,
+      "jarSha1": "e575a48efda46cf88111ba05b624ef90c520eef1",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20.1",
+      "releasedAt": "2023-06-12",
+      "dataVersion": 3465,
+      "javaVersion": 17,
+      "pack": {
+        "major": 15,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 15,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 28,
+      "jarSha1": "0c3ec587af28e5a785c0b4a7b8a30f9a8f78f838",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20.2",
+      "releasedAt": "2023-09-20",
+      "dataVersion": 3578,
+      "javaVersion": 17,
+      "pack": {
+        "major": 18,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 18,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 29,
+      "jarSha1": "82d1974e75fc984c5ed4b038e764e50958ac61a0",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20.3",
+      "releasedAt": "2023-12-04",
+      "dataVersion": 3698,
+      "javaVersion": 17,
+      "pack": {
+        "major": 26,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 22,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 30,
+      "jarSha1": "b178a327a96f2cf1c9f98a45e5588d654a3e4369",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20.4",
+      "releasedAt": "2023-12-07",
+      "dataVersion": 3700,
+      "javaVersion": 17,
+      "pack": {
+        "major": 26,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 22,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "item-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 31,
+      "jarSha1": "fd19469fed4a4b4c15b2d5133985f0e3e7816a8a",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20.5",
+      "releasedAt": "2024-04-23",
+      "dataVersion": 3837,
+      "javaVersion": 21,
+      "pack": {
+        "major": 41,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 32,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 32,
+      "jarSha1": "c6b92b2374a629f20802bb284f98a4ee790e950a",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.20.6",
+      "releasedAt": "2024-04-29",
+      "dataVersion": 3839,
+      "javaVersion": 21,
+      "pack": {
+        "major": 41,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 32,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipes",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 33,
+      "jarSha1": "05b6f1c6b46a29d6ea82b4e0d42190e42402030f",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21",
+      "releasedAt": "2024-06-13",
+      "dataVersion": 3953,
+      "javaVersion": 21,
+      "pack": {
+        "major": 48,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 34,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 34,
+      "jarSha1": "0e9a07b9bb3390602f977073aa12884a4ce12431",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.1",
+      "releasedAt": "2024-08-08",
+      "dataVersion": 3955,
+      "javaVersion": 21,
+      "pack": {
+        "major": 48,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 34,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "object-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 35,
+      "jarSha1": "30c73b1c5da787909b2f73340419fdf13b9def88",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.2",
+      "releasedAt": "2024-10-22",
+      "dataVersion": 4080,
+      "javaVersion": 21,
+      "pack": {
+        "major": 57,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 42,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 36,
+      "jarSha1": "c7ac2d0d86f4ca416cab9064ff8a281852ad0c7b",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.3",
+      "releasedAt": "2024-10-23",
+      "dataVersion": 4082,
+      "javaVersion": 21,
+      "pack": {
+        "major": 57,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 42,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "models-v1",
+      "oldIndex": 37,
+      "jarSha1": "6f67d19b4467240639cb2c368ffd4b94ba889705",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.4",
+      "releasedAt": "2024-12-03",
+      "dataVersion": 4189,
+      "javaVersion": 21,
+      "pack": {
+        "major": 61,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 46,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 38,
+      "jarSha1": "a7e5a6024bfd3cd614625aa05629adf760020304",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.5",
+      "releasedAt": "2025-03-25",
+      "dataVersion": 4325,
+      "javaVersion": 21,
+      "pack": {
+        "major": 71,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 55,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 39,
+      "jarSha1": "b88808bbb3da8d9f453694b5d8f74a3396f1a533",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.6",
+      "releasedAt": "2025-06-17",
+      "dataVersion": 4435,
+      "javaVersion": 21,
+      "pack": {
+        "major": 80,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 63,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 40,
+      "jarSha1": "740a125b83dd3447feaa3c5e891ead7fbb21ae28",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.7",
+      "releasedAt": "2025-06-30",
+      "dataVersion": 4438,
+      "javaVersion": 21,
+      "pack": {
+        "major": 81,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 64,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 41,
+      "jarSha1": "a2db1ea98c37b2d00c83f6867fb8bb581a593e07",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.8",
+      "releasedAt": "2025-07-17",
+      "dataVersion": 4440,
+      "javaVersion": 21,
+      "pack": {
+        "major": 81,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 64,
+        "minor": 0
+      },
+      "packMetaStyle": "pack_format",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 42,
+      "jarSha1": "a19d9badbea944a4369fd0059e53bf7286597576",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.9",
+      "releasedAt": "2025-09-30",
+      "dataVersion": 4554,
+      "javaVersion": 21,
+      "pack": {
+        "major": 88,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 69,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 43,
+      "jarSha1": "ce92fd8d1b2460c41ceda07ae7b3fe863a80d045",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.10",
+      "releasedAt": "2025-10-07",
+      "dataVersion": 4556,
+      "javaVersion": 21,
+      "pack": {
+        "major": 88,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 69,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 44,
+      "jarSha1": "d3bdf582a7fa723ce199f3665588dcfe6bf9aca8",
+      "packSource": "official-client"
+    },
+    {
+      "id": "1.21.11",
+      "releasedAt": "2025-12-09",
+      "dataVersion": 4671,
+      "javaVersion": 21,
+      "pack": {
+        "major": 94,
+        "minor": 1
+      },
+      "resourcePack": {
+        "major": 75,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 45,
+      "jarSha1": "ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.1",
+      "releasedAt": "2026-03-24",
+      "dataVersion": 4786,
+      "javaVersion": 25,
+      "pack": {
+        "major": 101,
+        "minor": 1
+      },
+      "resourcePack": {
+        "major": 84,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 46,
+      "jarSha1": "191771837687b766537a8c4607cb6fad79c533a1",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.1.1",
+      "releasedAt": "2026-04-01",
+      "dataVersion": 4788,
+      "javaVersion": 25,
+      "pack": {
+        "major": 101,
+        "minor": 1
+      },
+      "resourcePack": {
+        "major": 84,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 47,
+      "jarSha1": "377031a9e733ba8ab4d355959a8f6fb8eb707556",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.1.2",
+      "releasedAt": "2026-04-09",
+      "dataVersion": 4790,
+      "javaVersion": 25,
+      "pack": {
+        "major": 101,
+        "minor": 1
+      },
+      "resourcePack": {
+        "major": 84,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 48,
+      "jarSha1": "4e618f09a0c649dde3fdf829df443ce0b8831e65",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.2",
+      "releasedAt": "2026-06-16",
+      "dataVersion": 4903,
+      "javaVersion": 25,
+      "pack": {
+        "major": 107,
+        "minor": 1
+      },
+      "resourcePack": {
+        "major": 88,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 49,
+      "jarSha1": "2dc72797acbc1b63fc16a11c4ac393605f453754",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.3",
+      "releasedAt": "2026-09-15",
+      "dataVersion": 5023,
+      "javaVersion": 25,
+      "pack": {
+        "major": 121,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 97,
+        "minor": 1
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 50,
+      "jarSha1": "e877b6a07acd633fb3bb475002175cec036e7b87",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.4",
+      "releasedAt": "2026-12-08",
+      "dataVersion": 5136,
+      "javaVersion": 25,
+      "pack": {
+        "major": 129,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 104,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 51,
+      "jarSha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
+      "packSource": "official-client"
+    },
+    {
+      "id": "26.4.1",
+      "releasedAt": "2026-12-17",
+      "dataVersion": 5141,
+      "javaVersion": 25,
+      "pack": {
+        "major": 129,
+        "minor": 0
+      },
+      "resourcePack": {
+        "major": 104,
+        "minor": 0
+      },
+      "packMetaStyle": "range",
+      "ingredientStyle": "string-v1",
+      "resultStyle": "id-v1",
+      "recipeDir": "recipe",
+      "supportsCategory": true,
+      "supportsShowNotification": true,
+      "itemDefinitionStyle": "items-v1",
+      "oldIndex": 52,
+      "jarSha1": "c51ee711a01fe08367403248f57ab6be85b372ac",
+      "packSource": "official-client"
+    }
+  ]
+}

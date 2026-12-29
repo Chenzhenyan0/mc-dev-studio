@@ -1,0 +1,319 @@
+import { create } from 'zustand'
+import type { Project, RecipeDraft, RecipeKind } from '../../shared/domain/types'
+import { createId, validateNamespace } from '../../shared/domain/paths'
+import { recipePathForVersion } from '../../shared/domain/recipe'
+import { createBlankRecipe, createEmptyProject, createSampleProject, duplicateRecipeDraft } from '../../shared/domain/project'
+import { createResourcePackProject, itemTextureDefaultName, type ImageAsset, type ResourcePackProject, type TextureOverride } from '../../shared/modules/resourcepack'
+import { createPluginProject, type PluginCommandDefinition, type PluginProjectConfig } from '../../shared/modules/pluginproject'
+import { createModProject, modProfile, type ModLoader, type ModProjectConfig } from '../../shared/modules/modproject'
+import { DEFAULT_VERSION } from '../../shared/minecraft/versions'
+
+export type View = 'recipes' | 'namespaces' | 'settings' | 'extensions'
+export type PreviewTab = 'recipe' | 'meta'
+export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod' | 'assistant'
+
+export interface ToastItem {
+  id: string
+  kind: 'success' | 'error' | 'info'
+  title: string
+  message?: string
+}
+
+export interface NamespaceMutation {
+  ok: boolean
+  error?: string
+}
+
+interface StudioState {
+  module: ModuleKind
+  project: Project
+  resourceProject: ResourcePackProject
+  pluginProject: PluginProjectConfig
+  modProject: ModProjectConfig
+  revision: number
+  savedRevision: number
+  projectPath: string | null
+  lastSavedAt: string | null
+  activeRecipeId: string | null
+  view: View
+  previewTab: PreviewTab
+  toasts: ToastItem[]
+  setModule: (module: ModuleKind) => void
+  setView: (view: View) => void
+  setPreviewTab: (tab: PreviewTab) => void
+  selectRecipe: (id: string) => void
+  startNewProject: () => void
+  replaceProject: (project: Project, options: { saved: boolean; path?: string | null; savedAt?: string | null }) => void
+  updateProject: (updater: (project: Project) => Project) => void
+  updateResourceProject: (updater: (project: ResourcePackProject) => ResourcePackProject) => void
+  addTextureOverride: (itemId: string, image: ImageAsset, textureName?: string) => string | null
+  updateTextureOverride: (id: string, patch: Partial<TextureOverride>) => void
+  removeTextureOverride: (id: string) => void
+  updatePluginProject: (patch: Partial<PluginProjectConfig>) => void
+  addPluginCommand: () => void
+  updatePluginCommand: (index: number, patch: Partial<PluginCommandDefinition>) => void
+  removePluginCommand: (index: number) => void
+  updateModProject: (patch: Partial<ModProjectConfig>) => void
+  setModLoader: (loader: ModLoader) => void
+  updateRecipe: (id: string, patch: Partial<RecipeDraft>) => void
+  setSlot: (id: string, index: number, value: string) => void
+  addRecipe: (kind?: RecipeKind) => string | null
+  duplicateRecipe: (id: string) => string | null
+  deleteRecipe: (id: string) => void
+  addNamespace: (raw: string) => NamespaceMutation
+  renameNamespace: (oldName: string, raw: string) => NamespaceMutation
+  deleteNamespace: (name: string) => NamespaceMutation
+  markSaved: (path: string, revisionAtSave: number, savedAt: string) => void
+  toast: (kind: ToastItem['kind'], title: string, message?: string) => void
+  dismissToast: (id: string) => void
+}
+
+function cloneProject(project: Project): Project {
+  return JSON.parse(JSON.stringify(project)) as Project
+}
+
+function toastId(): string {
+  return `toast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}
+
+export const useStudio = create<StudioState>()((set, get) => ({
+  module: 'datapack',
+  project: createSampleProject(),
+  resourceProject: createResourcePackProject(DEFAULT_VERSION),
+  pluginProject: createPluginProject('1.21.11'),
+  modProject: createModProject('fabric', '1.21.11'),
+  revision: 0,
+  savedRevision: 0,
+  projectPath: null,
+  lastSavedAt: null,
+  activeRecipeId: 'sample-amethyst-golden-apple',
+  view: 'recipes',
+  previewTab: 'recipe',
+  toasts: [],
+
+  setModule: (module) => set({ module, view: 'recipes', previewTab: module === 'datapack' ? 'recipe' : 'meta' }),
+
+  setView: (view) => set({ view, previewTab: view === 'settings' ? 'meta' : get().previewTab }),
+
+  setPreviewTab: (previewTab) => set({ previewTab }),
+
+  selectRecipe: (id) => {
+    if (!get().project.recipes.some((recipe) => recipe.id === id)) return
+    set({ activeRecipeId: id, view: 'recipes', previewTab: 'recipe' })
+  },
+
+  startNewProject: () => {
+    const project = createEmptyProject()
+    set({
+      project,
+      revision: 1,
+      savedRevision: 0,
+      projectPath: null,
+      lastSavedAt: null,
+      activeRecipeId: null,
+      view: 'recipes',
+      previewTab: 'recipe'
+    })
+  },
+
+  replaceProject: (input, options) => {
+    const project = cloneProject(input)
+    const saved = options.saved
+    set({
+      project,
+      revision: saved ? 0 : 1,
+      savedRevision: 0,
+      projectPath: options.path ?? null,
+      lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
+      activeRecipeId: project.recipes[0]?.id ?? null,
+      view: 'recipes',
+      previewTab: 'recipe'
+    })
+  },
+
+  updateProject: (updater) => {
+    const state = get()
+    const next = updater(state.project)
+    if (next === state.project) return
+    set({ project: next, revision: state.revision + 1 })
+  },
+
+  updateResourceProject: (updater) => set((state) => ({ resourceProject: updater(state.resourceProject) })),
+
+  addTextureOverride: (itemId, image, textureName) => {
+    const state = get()
+    if (state.resourceProject.overrides.some((item) => item.itemId === itemId)) {
+      return null
+    }
+    const base = textureName ?? itemTextureDefaultName(itemId)
+    const used = new Set(state.resourceProject.overrides.map((item) => item.textureName))
+    let name = base
+    for (let i = 2; used.has(name); i++) name = `${base}_${i}`
+    const override: TextureOverride = { id: createId('texture'), itemId, textureName: name, image }
+    set((current) => ({ resourceProject: { ...current.resourceProject, overrides: [...current.resourceProject.overrides, override] } }))
+    return override.id
+  },
+
+  updateTextureOverride: (id, patch) => set((state) => ({
+    resourceProject: {
+      ...state.resourceProject,
+      overrides: state.resourceProject.overrides.map((item) => (item.id === id ? { ...item, ...patch } : item))
+    }
+  })),
+
+  removeTextureOverride: (id) => set((state) => ({
+    resourceProject: { ...state.resourceProject, overrides: state.resourceProject.overrides.filter((item) => item.id !== id) }
+  })),
+
+  updatePluginProject: (patch) => set((state) => ({ pluginProject: { ...state.pluginProject, ...patch } })),
+
+  addPluginCommand: () => set((state) => {
+    const existing = new Set(state.pluginProject.commands.map((command) => command.name))
+    let name = 'new_command'
+    for (let i = 2; existing.has(name); i++) name = `new_command_${i}`
+    return { pluginProject: { ...state.pluginProject, commands: [...state.pluginProject.commands, { name, description: '新的插件命令' }] } }
+  }),
+
+  updatePluginCommand: (index, patch) => set((state) => ({
+    pluginProject: {
+      ...state.pluginProject,
+      commands: state.pluginProject.commands.map((command, i) => (i === index ? { ...command, ...patch } : command))
+    }
+  })),
+
+  removePluginCommand: (index) => set((state) => ({
+    pluginProject: { ...state.pluginProject, commands: state.pluginProject.commands.filter((_, i) => i !== index) }
+  })),
+
+  updateModProject: (patch) => set((state) => ({ modProject: { ...state.modProject, ...patch } })),
+
+  setModLoader: (loader) => set((state) => {
+    const currentVersion = state.modProject.minecraftVersion
+    const nextVersion = modProfile(loader, currentVersion) ? currentVersion : (loader === 'fabric' ? '1.21.11' : '1.21.11')
+    return { modProject: { ...state.modProject, loader, minecraftVersion: nextVersion } }
+  }),
+
+  updateRecipe: (id, patch) => {
+    get().updateProject((project) => {
+      let changed = false
+      const recipes = project.recipes.map((recipe) => {
+        if (recipe.id !== id) return recipe
+        const next = { ...recipe, ...patch }
+        const keys = Object.keys(patch) as Array<keyof RecipeDraft>
+        changed = keys.some((key) => recipe[key] !== next[key])
+        return changed ? next : recipe
+      })
+      return changed ? { ...project, recipes } : project
+    })
+  },
+
+  setSlot: (id, index, value) => {
+    get().updateProject((project) => {
+      let changed = false
+      const recipes = project.recipes.map((recipe) => {
+        if (recipe.id !== id) return recipe
+        if (recipe.slots[index] === value) return recipe
+        changed = true
+        const slots = [...recipe.slots]
+        slots[index] = value
+        return { ...recipe, slots }
+      })
+      return changed ? { ...project, recipes } : project
+    })
+  },
+
+  addRecipe: (kind = 'shaped') => {
+    const state = get()
+    const active = state.project.recipes.find((recipe) => recipe.id === state.activeRecipeId)
+    const namespace = active && state.project.namespaces.includes(active.namespace) ? active.namespace : state.project.namespaces[0]
+    if (!namespace) {
+      get().toast('error', '无法新建配方', '请先在“命名空间”页面添加一个命名空间。')
+      return null
+    }
+    const recipe = createBlankRecipe(namespace, state.project.recipes, kind)
+    get().updateProject((project) => ({ ...project, recipes: [...project.recipes, recipe] }))
+    set({ activeRecipeId: recipe.id, view: 'recipes', previewTab: 'recipe' })
+    return recipe.id
+  },
+
+  duplicateRecipe: (id) => {
+    const state = get()
+    const index = state.project.recipes.findIndex((recipe) => recipe.id === id)
+    if (index < 0) return null
+    const copy = duplicateRecipeDraft(state.project.recipes[index], state.project.recipes)
+    get().updateProject((project) => {
+      const recipes = [...project.recipes]
+      recipes.splice(index + 1, 0, copy)
+      return { ...project, recipes }
+    })
+    set({ activeRecipeId: copy.id, view: 'recipes', previewTab: 'recipe' })
+    get().toast('success', '已复制配方', '新配方已插入到列表中，可直接修改名称和内容。')
+    return copy.id
+  },
+
+  deleteRecipe: (id) => {
+    const state = get()
+    const index = state.project.recipes.findIndex((recipe) => recipe.id === id)
+    if (index < 0) return
+    const remaining = state.project.recipes.filter((recipe) => recipe.id !== id)
+    let active = state.activeRecipeId
+    if (active === id || !remaining.some((recipe) => recipe.id === active)) {
+      active = remaining[Math.min(index, remaining.length - 1)]?.id ?? null
+    }
+    set({ project: { ...state.project, recipes: remaining }, revision: state.revision + 1, activeRecipeId: active })
+  },
+
+  addNamespace: (raw) => {
+    const value = raw.trim()
+    const error = validateNamespace(value)
+    if (error) return { ok: false, error }
+    const project = get().project
+    if (project.namespaces.includes(value)) return { ok: false, error: `命名空间“${value}”已经存在，无需重复添加。` }
+    get().updateProject((current) => ({ ...current, namespaces: [...current.namespaces, value] }))
+    return { ok: true }
+  },
+
+  renameNamespace: (oldName, raw) => {
+    const value = raw.trim()
+    const error = validateNamespace(value)
+    if (error) return { ok: false, error }
+    if (value === oldName) return { ok: true }
+    const project = get().project
+    if (!project.namespaces.includes(oldName)) return { ok: false, error: `找不到命名空间“${oldName}”。` }
+    if (project.namespaces.includes(value)) return { ok: false, error: `命名空间“${value}”已经存在，请换一个名称。` }
+    get().updateProject((current) => ({
+      ...current,
+      namespaces: current.namespaces.map((namespace) => (namespace === oldName ? value : namespace)),
+      recipes: current.recipes.map((recipe) => recipe.namespace === oldName
+        ? { ...recipe, namespace: value, sourcePath: recipe.sourcePath ? recipePathForVersion({ namespace: value, name: recipe.name }, current.version) : recipe.sourcePath }
+        : recipe)
+    }))
+    return { ok: true }
+  },
+
+  deleteNamespace: (name) => {
+    const project = get().project
+    if (!project.namespaces.includes(name)) return { ok: false, error: `找不到命名空间“${name}”。` }
+    if (project.namespaces.length <= 1) return { ok: false, error: '至少需要保留一个命名空间。' }
+    const used = project.recipes.filter((recipe) => recipe.namespace === name).length
+    if (used > 0) return { ok: false, error: `命名空间“${name}”下还有 ${used} 个配方。请先删除这些配方，或在“配方工作台”中把它们改到其他命名空间。` }
+    get().updateProject((current) => ({ ...current, namespaces: current.namespaces.filter((namespace) => namespace !== name) }))
+    return { ok: true }
+  },
+
+  markSaved: (path, revisionAtSave, savedAt) => {
+    set({ projectPath: path, savedRevision: revisionAtSave, lastSavedAt: savedAt })
+  },
+
+  toast: (kind, title, message) => {
+    const id = toastId()
+    set((state) => ({ toasts: [...state.toasts.slice(-2), { id, kind, title, message }] }))
+    setTimeout(() => get().dismissToast(id), kind === 'error' ? 8500 : 5200)
+  },
+
+  dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }))
+}))
+
+export function isDirty(state: Pick<StudioState, 'revision' | 'savedRevision'>): boolean {
+  return state.revision !== state.savedRevision
+}
