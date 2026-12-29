@@ -45,4 +45,4 @@ npm run dist
 
 ## 说明
 
-本仓库主分支保存 0.3.0 源码文本；二进制图标、文档截图与完整源码归档在各版本 Release 的 `source.zip` 中。项目为非官方社区工具，与 Mojang Studios / Microsoft 无隶属关系。
+本仓库主分支保存 0.3.0 完整源码（含二进制图标与文档截图）；各版本源码可通过对应 Release 页面自动生成的 `Source code (zip/tar.gz)` 下载。项目为非官方社区工具，与 Mojang Studios / Microsoft 无隶属关系。
