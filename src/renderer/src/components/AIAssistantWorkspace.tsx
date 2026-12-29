@@ -239,10 +239,9 @@ export default function AIAssistantWorkspace() {
                 </button>
               </div>
               <div className="model-field-row">
-                <input id="ai-model" className="plain-input" value={model} onChange={(event) => setModel(event.target.value)} placeholder={DEFAULT_MODEL} spellCheck={false} autoComplete="off" list="ai-model-options" />
+                <input id="ai-model" className="plain-input" value={model} onChange={(event) => setModel(event.target.value)} placeholder={DEFAULT_MODEL} spellCheck={false} autoComplete="off" />
                 {modelOptions.length > 0 && <button type="button" className="soft-btn model-select-btn" onClick={() => setModelPickerOpen((open) => !open)}>{modelPickerOpen ? '收起模型' : '选择模型'}</button>}
               </div>
-              <datalist id="ai-model-options">{modelOptions.map((item) => <option key={item} value={item} />)}</datalist>
               {modelPickerOpen && <LucianModelPicker models={modelOptions} value={model} onChange={(next) => { setModel(next); setModelPickerOpen(false) }} onClose={() => setModelPickerOpen(false)} />}
               {modelOptions.length > 0 && <p className="field-hint">已从服务端获取 {modelOptions.length} 个模型，可用“选择模型”搜索或直接输入模型 ID。</p>}
               {modelError && <p className="field-error" role="alert"><AlertCircle size={14} /><span>{modelError}</span></p>}

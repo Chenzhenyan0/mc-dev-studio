@@ -267,7 +267,7 @@ try {
   await page.locator('#ai-api-key').fill('e2e-not-a-real-key')
   await page.getByRole('button', { name: '获取模型列表' }).click()
   await page.getByText('已获取 2 个模型', { exact: false }).waitFor()
-  assert.equal(await page.locator('#ai-model-options option').count(), 2)
+  assert.equal(await page.locator('#ai-model').getAttribute('list'), null, '模型输入不应再使用原生 datalist 下拉')
   assert.equal(await page.locator('.model-picker .u429-o').count(), 2)
   await screenshot('12a-model-picker')
   await page.locator('.model-picker .u429-o', { hasText: 'mock-model-2' }).click()

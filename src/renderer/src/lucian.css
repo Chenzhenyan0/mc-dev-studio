@@ -352,8 +352,11 @@
 }
 .model-picker .u429-o:hover,
 .model-picker .u429-o[aria-selected="true"] {
-  background: var(--ux-accent-soft);
+  background: rgba(255, 255, 255, .075);
   color: var(--ux-ink);
+}
+.model-picker .u429-o[aria-selected="true"] {
+  box-shadow: inset 2px 0 0 rgba(169, 149, 255, .7);
 }
 .model-picker .u429-ic {
   flex: none;
