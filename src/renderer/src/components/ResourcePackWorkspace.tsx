@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2, Image as ImageIcon, LoaderCircle, Palette, Plus, Search, Trash2, Upload, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { validateDescription, validateNamespace, validateProjectName } from '../../../shared/domain/paths'
 import type { ResourcePackIssue, ResourcePackProject, TextureOverride } from '../../../shared/modules/resourcepack'
 import { resourcePackFormatLabel } from '../../../shared/minecraft/packmeta'
@@ -9,6 +9,7 @@ import { useAssets } from '../assetStore'
 import { useStudio } from '../store'
 import ItemGlyph from './ItemGlyph'
 import { AssetStatusPill } from './AssetStatus'
+import WorkspaceSectionNav from './WorkspaceSectionNav'
 
 function fieldErrors(issues: ResourcePackIssue[], path: string, severity: 'error' | 'warning' = 'error') {
   return issues.filter((issue) => issue.path === path && issue.severity === severity)
@@ -31,6 +32,7 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
   const [searchOpen, setSearchOpen] = useState(false)
   const [busyItem, setBusyItem] = useState<string | null>(null)
   const [busyAction, setBusyAction] = useState<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const errors = issues.filter((issue) => issue.severity === 'error')
   const results = useMemo(() => searchItems(query, project.version, 18).filter((item) => !project.overrides.some((override) => override.itemId === item.id)), [query, project.version, project.overrides])
 
@@ -99,8 +101,9 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
         </div>
         <div className="module-head-chips"><AssetStatusPill /><span className="module-version-chip">资源格式 {resourcePackFormatLabel(project.version)}</span></div>
       </div>
+      <WorkspaceSectionNav ariaLabel="资源包工作台步骤" sections={[{ id: 'resource-pack-info', label: '资源包信息' }, { id: 'resource-pack-textures', label: '贴图覆盖' }, { id: 'resource-pack-icon', label: '资源包图标' }]} />
 
-      <section className="panel module-settings">
+      <section id="resource-pack-info" className="panel module-settings">
         <div className="panel-heading"><div><span className="section-kicker">01 · PACK</span><h2>资源包信息</h2></div><span className="heading-note"><Palette size={14} />写入资源包根目录的 pack.mcmeta</span></div>
         <div className="form-grid three">
           <div className="field-block">
@@ -134,7 +137,7 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
         </div>
       </section>
 
-      <section className="panel texture-workbench">
+      <section id="resource-pack-textures" className="panel texture-workbench">
         <div className="panel-heading">
           <div><span className="section-kicker">02 · OVERRIDES</span><h2>物品贴图覆盖</h2></div>
           <span className={`health-pill ${errors.length ? 'bad' : 'good'}`}>{errors.length ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}{errors.length ? `待修正 ${errors.length} 项` : '校验通过'}</span>
@@ -143,6 +146,7 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
           <div className="texture-search">
             <Search size={17} />
             <input
+              ref={searchRef}
               value={query}
               onChange={(event) => { setQuery(event.target.value); setSearchOpen(true) }}
               onFocus={() => setSearchOpen(true)}
@@ -172,6 +176,7 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
             <span className="texture-empty-icon"><Palette size={28} /></span>
             <h3>还没有替换任何物品</h3>
             <p>在上面的搜索框选择一个物品，软件会读取你本机客户端里的官方贴图作为底稿。随后可以导入自己的 PNG，右侧会实时生成资源包文件。</p>
+            <button type="button" className="btn btn-primary btn-small texture-empty-action" onClick={() => searchRef.current?.focus()}>从原版物品开始</button>
           </div>
         ) : (
           <div className="texture-overrides">
@@ -211,7 +216,7 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
         <Errors issues={issues} path="overrides" />
       </section>
 
-      <section className="panel resource-icon-panel">
+      <section id="resource-pack-icon" className="panel resource-icon-panel">
         <div className="resource-icon-copy"><span className="section-kicker">03 · PACK ICON</span><h2>资源包图标</h2><p>可选的 <code>pack.png</code>，会显示在游戏的资源包列表中。</p></div>
         <div className="resource-icon-preview">{project.icon ? <img src={`data:image/png;base64,${project.icon.base64}`} alt="资源包图标" /> : <ImageIcon size={24} />}</div>
         <button type="button" className="btn btn-ghost btn-small" onClick={() => void choosePackIcon()} disabled={busyAction === 'icon'}>{busyAction === 'icon' ? <LoaderCircle size={14} className="spin" /> : <Upload size={14} />}{project.icon ? '更换图标' : '选择 PNG'}</button>

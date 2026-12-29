@@ -4,6 +4,7 @@ import type { PluginIssue, PluginPlatform, PluginProjectConfig } from '../../../
 import { pluginApiMavenCoordinate, pluginApiVersion, supportedPluginVersions } from '../../../shared/modules/pluginproject'
 import { getVersion } from '../../../shared/minecraft/versions'
 import { useStudio } from '../store'
+import WorkspaceSectionNav from './WorkspaceSectionNav'
 
 function Errors({ issues, path }: { issues: PluginIssue[]; path: string }) {
   const selected = issues.filter((issue) => issue.path === path)
@@ -38,10 +39,11 @@ export default function PluginWorkspace({ project, issues, onExport, onReset }: 
           <h1>服务端插件工作台</h1>
           <p>生成可直接导入 IDE 的 Paper 或 Spigot 插件工程：Gradle 构建、plugin.yml、Java 主类和命令骨架，全部由当前表单确定。</p>
         </div>
-        <div className="module-head-chips"><span className="module-version-chip">{project.platform === 'paper' ? 'Paper API' : 'Spigot API'} · Java {targetJava}</span><button type="button" className="soft-btn" onClick={onReset}>重置为示例</button></div>
+        <div className="module-head-chips"><span className="module-version-chip">{project.platform === 'paper' ? 'Paper API' : 'Spigot API'} · JDK {targetJava}</span><button type="button" className="soft-btn" onClick={onReset}>重置为示例</button></div>
       </div>
+      <WorkspaceSectionNav ariaLabel="服务端插件工作台步骤" sections={[{ id: 'plugin-platform', label: '服务端平台' }, { id: 'plugin-metadata', label: '插件信息' }, { id: 'plugin-commands', label: '命令骨架' }]} />
 
-      <section className="panel module-settings">
+      <section id="plugin-platform" className="panel module-settings">
         <div className="panel-heading"><div><span className="section-kicker">01 · PLATFORM</span><h2>服务端平台</h2></div><span className={`health-pill ${errors.length ? 'bad' : 'good'}`}>{errors.length ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}{errors.length ? `${errors.length} 项待修正` : '工程可生成'}</span></div>
         <div className="platform-switch" role="radiogroup" aria-label="插件服务端平台">
           {(['paper', 'spigot'] as const).map((platform) => (
@@ -59,7 +61,7 @@ export default function PluginWorkspace({ project, issues, onExport, onReset }: 
         </div>
       </section>
 
-      <section className="panel module-settings">
+      <section id="plugin-metadata" className="panel module-settings">
         <div className="panel-heading"><div><span className="section-kicker">02 · METADATA</span><h2>插件基本信息</h2></div><span className="heading-note">plugin.yml 会写入这些字段</span></div>
         <div className="form-grid three">
           <div className="field-block"><label htmlFor="plugin-name">插件名</label><input id="plugin-name" className={`plain-input ${issues.some((issue) => issue.path === 'pluginName' && issue.severity === 'error') ? 'invalid' : ''}`} value={project.pluginName} onChange={(event) => update({ pluginName: event.target.value })} placeholder="FirstPlugin" spellCheck={false} /><Errors issues={issues} path="pluginName" /><p className="field-hint">游戏内显示的技术名称，使用英文、数字、下划线或短横线。</p></div>
@@ -74,7 +76,7 @@ export default function PluginWorkspace({ project, issues, onExport, onReset }: 
         <div className="field-block"><label htmlFor="plugin-description">插件描述</label><textarea id="plugin-description" rows={2} className={`plain-input textarea ${validateDescription(project.description) ? 'invalid' : ''}`} value={project.description} onChange={(event) => update({ description: event.target.value })} /><Errors issues={issues} path="description" /></div>
       </section>
 
-      <section className="panel module-settings">
+      <section id="plugin-commands" className="panel module-settings">
         <div className="panel-heading"><div><span className="section-kicker">03 · COMMANDS</span><h2>命令骨架</h2></div><button type="button" className="btn btn-ghost btn-small" onClick={addCommand}><Plus size={14} />添加命令</button></div>
         {project.commands.length === 0 ? <div className="module-empty-inline"><Terminal size={18} />还没有命令，可以添加一个 /hello 作为起点。</div> : (
           <div className="command-list">

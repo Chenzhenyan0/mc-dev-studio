@@ -2,6 +2,7 @@ import { AlertCircle, Boxes, CheckCircle2, FileCode2, PackageCheck, RefreshCw, S
 import type { ModIssue, ModProjectConfig } from '../../../shared/modules/modproject'
 import { MOD_LOADERS, modLoaderLabel, modProfile, profilesForLoader } from '../../../shared/modules/modproject'
 import { useStudio } from '../store'
+import WorkspaceSectionNav from './WorkspaceSectionNav'
 
 function Errors({ issues, path }: { issues: ModIssue[]; path: string }) {
   const selected = issues.filter((issue) => issue.path === path)
@@ -24,10 +25,11 @@ export default function ModWorkspace({ project, issues, fileCount, onExport, onR
           <h1>模组工程工作台</h1>
           <p>选择 Fabric、Forge、NeoForge 或 Quilt，生成对应加载器的 Gradle 工程、元数据、入口类和构建说明。四个加载器都在同一个软件里。</p>
         </div>
-        <div className="module-head-chips"><span className="module-version-chip">{modLoaderLabel(project.loader)} · Java 21</span><button type="button" className="soft-btn" onClick={onReset}><RefreshCw size={14} />重置为示例</button></div>
+        <div className="module-head-chips"><span className="module-version-chip">{modLoaderLabel(project.loader)} · JDK {profile?.javaVersion ?? 21}</span><button type="button" className="soft-btn" onClick={onReset}><RefreshCw size={14} />重置为示例</button></div>
       </div>
+      <WorkspaceSectionNav ariaLabel="模组工程工作台步骤" sections={[{ id: 'mod-loader', label: '目标加载器' }, { id: 'mod-metadata', label: '模组信息' }, { id: 'mod-build', label: '工程构建信息' }]} />
 
-      <section className="panel module-settings">
+      <section id="mod-loader" className="panel module-settings">
         <div className="panel-heading"><div><span className="section-kicker">01 · MOD LOADER</span><h2>目标加载器</h2></div><span className={`health-pill ${errors.length ? 'bad' : 'good'}`}>{errors.length ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}{errors.length ? `${errors.length} 项待修正` : '工程可生成'}</span></div>
         <div className="loader-grid" role="radiogroup" aria-label="模组加载器">
           {MOD_LOADERS.map((loader) => (
@@ -46,7 +48,7 @@ export default function ModWorkspace({ project, issues, fileCount, onExport, onR
         <div className="loader-warning"><ShieldCheck size={16} /><span>生成的是加载器开发模板，不会自动下载依赖。首次构建需要 JDK 21、Gradle {profile?.gradleVersion ?? '9.x'} 和网络；Quilt 模板采用加载器官方元数据，未在本机执行游戏加载验证。</span></div>
       </section>
 
-      <section className="panel module-settings">
+      <section id="mod-metadata" className="panel module-settings">
         <div className="panel-heading"><div><span className="section-kicker">02 · METADATA</span><h2>模组信息</h2></div><span className="heading-note"><PackageCheck size={14} />会写入 {project.loader === 'fabric' ? 'fabric.mod.json' : project.loader === 'quilt' ? 'quilt.mod.json' : project.loader === 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'}</span></div>
         <div className="form-grid three">
           <div className="field-block"><label htmlFor="mod-id">模组 ID</label><input id="mod-id" className={`plain-input ${issues.some((issue) => issue.path === 'modId' && issue.severity === 'error') ? 'invalid' : ''}`} value={project.modId} onChange={(event) => update({ modId: event.target.value })} spellCheck={false} placeholder="examplemod" /><Errors issues={issues} path="modId" /><p className="field-hint">全小写、数字、下划线，作为注册命名空间。</p></div>
@@ -62,7 +64,7 @@ export default function ModWorkspace({ project, issues, fileCount, onExport, onR
         <div className="field-block"><label htmlFor="mod-description">模组描述</label><textarea id="mod-description" rows={3} className={`plain-input textarea ${issues.some((issue) => issue.path === 'description' && issue.severity === 'error') ? 'invalid' : ''}`} value={project.description} onChange={(event) => update({ description: event.target.value })} /><Errors issues={issues} path="description" /></div>
       </section>
 
-      <section className="panel loader-facts-panel">
+      <section id="mod-build" className="panel loader-facts-panel">
         <div className="loader-facts-head"><span className="section-kicker">03 · BUILD FACTS</span><h2>工程构建信息</h2></div>
         <div className="version-facts">
           <div className="fact-card"><span className="fact-icon green"><Boxes size={18} /></span><span><small>加载器</small><strong>{modLoaderLabel(project.loader)} {profile?.loaderVersion}</strong></span></div>
