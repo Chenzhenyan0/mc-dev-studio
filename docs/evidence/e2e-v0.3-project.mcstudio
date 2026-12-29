@@ -1,0 +1,61 @@
+{
+  "format": "mc-dev-studio-project",
+  "schemaVersion": 1,
+  "name": "E2E 数据包",
+  "description": "端到端导入测试包",
+  "version": "1.21.11",
+  "namespaces": [
+    "e2e",
+    "e2e_tools"
+  ],
+  "recipes": [
+    {
+      "id": "recipe-bdf91630-af9a-4f2b-b9da-b090d4d89a2b",
+      "namespace": "e2e",
+      "name": "stone_button",
+      "kind": "shapeless",
+      "slots": [
+        "minecraft:diamond",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "result": "minecraft:stone_button",
+      "count": 1,
+      "group": "e2e",
+      "category": "redstone",
+      "showNotification": true,
+      "sourcePath": "data/e2e/recipe/stone_button.json"
+    }
+  ],
+  "imported": {
+    "sourcePath": "C:\\mc\\开发3\\.cache\\e2e-1798514469950\\导入源\\E2E 数据包",
+    "sourceName": "E2E 数据包",
+    "meta": {
+      "packFormat": 94,
+      "minFormat": {
+        "major": 94,
+        "minor": 1
+      },
+      "maxFormat": {
+        "major": 94,
+        "minor": 1
+      },
+      "description": "端到端导入测试包"
+    },
+    "ownedRecipePaths": [
+      "data/e2e/recipe/stone_button.json"
+    ],
+    "files": {
+      "data/e2e/custom.bin": "AAECA/7/",
+      "data/e2e/recipe/stone_button.json": "ewogICJ0eXBlIjogIm1pbmVjcmFmdDpjcmFmdGluZ19zaGFwZWxlc3MiLAogICJjYXRlZ29yeSI6ICJyZWRzdG9uZSIsCiAgImdyb3VwIjogImUyZSIsCiAgImluZ3JlZGllbnRzIjogWwogICAgIm1pbmVjcmFmdDpzdG9uZSIKICBdLAogICJyZXN1bHQiOiB7CiAgICAiaWQiOiAibWluZWNyYWZ0OnN0b25lX2J1dHRvbiIsCiAgICAiY291bnQiOiAxCiAgfQp9Cg==",
+      "pack.mcmeta": "ewogICJwYWNrIjogewogICAgImRlc2NyaXB0aW9uIjogIuerr+WIsOerr+WvvOWFpea1i+ivleWMhSIsCiAgICAicGFja19mb3JtYXQiOiA5NCwKICAgICJtaW5fZm9ybWF0IjogWwogICAgICA5NCwKICAgICAgMQogICAgXSwKICAgICJtYXhfZm9ybWF0IjogWwogICAgICA5NCwKICAgICAgMQogICAgXQogIH0KfQo="
+    },
+    "skipped": []
+  }
+}
