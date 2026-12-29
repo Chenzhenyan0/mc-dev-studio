@@ -1,6 +1,6 @@
 appId: com.mcdevstudio.app
 productName: MC Dev Studio
-copyright: Copyright © 2026 Chen_Zhenyan (陈真研)
+copyright: Copyright © 2026 MC Dev Studio
 directories:
   output: release
   buildResources: build

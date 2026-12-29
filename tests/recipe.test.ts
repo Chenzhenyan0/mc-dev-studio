@@ -38,21 +38,6 @@ test('有序合成生成官方风格 pattern、key 与 result', () => {
   expect(validateRecipeAgainstSchema(result.json, '1.21.11').valid).toBe(true)
 })
 
-test('1.13–1.20.4 使用旧 result.item、recipes 目录，并省略后期字段', () => {
-  const universal = base({
-    slots: ['minecraft:gold_ingot', '', '', '', 'minecraft:apple', '', '', '', ''],
-    result: 'minecraft:golden_apple',
-    count: 1
-  })
-  const result = compileRecipe(universal, '1.13.2')
-  expect(result.json).toMatchObject({
-    result: { item: 'minecraft:golden_apple', count: 1 }
-  })
-  expect(result.json?.category).toBeUndefined()
-  expect(result.json?.show_notification).toBeUndefined()
-  expect(validateRecipeAgainstSchema(result.json, '1.13.2').valid).toBe(true)
-})
-
 test('1.21.1 的 shaped key 使用 {item} 对象', () => {
   const result = compileRecipe(base(), '1.21.1')
   expect(result.json).toMatchObject({
@@ -114,40 +99,20 @@ test.each([
 })
 
 test('未知版本给出中文错误', () => {
-  const result = compileRecipe(base(), '1.99.0')
+  const result = compileRecipe(base(), '1.20.6')
   expect(result.json).toBeNull()
   expect(result.errors.some((issue) => issue.message.includes('不支持的游戏版本'))).toBe(true)
 })
 
-test('通用样例配方在全部 53 个 Java 1.13–26.4.1 正式版上都通过 Schema', () => {
-  const universal = base({
-    slots: [
-      'minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:gold_ingot',
-      'minecraft:gold_ingot', 'minecraft:apple', 'minecraft:gold_ingot',
-      'minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:gold_ingot'
-    ],
-    result: 'minecraft:golden_apple',
-    count: 1
-  })
+test('样例配方在全部 12 个 Java 1.21.x 正式版上都通过 Schema', () => {
+  const sample = createSampleProject()
   for (const profile of VERSIONS) {
-    const compiled = compileRecipe(universal, profile.id)
-    expect(compiled.json, `${profile.id} universal`).not.toBeNull()
-    const schema = validateRecipeAgainstSchema(compiled.json, profile.id)
-    expect(schema, `${profile.id}: ${schema.errors.join('；')}`).toMatchObject({ valid: true })
-  }
-})
-
-test('解析 1.13 的旧 result.item 配方', () => {
-  const parsed = parseRecipeJson('minecraft', 'golden_apple', {
-    type: 'minecraft:crafting_shaped',
-    pattern: ['###', '#X#', '###'],
-    key: { '#': { item: 'minecraft:gold_ingot' }, X: { item: 'minecraft:apple' } },
-    result: { item: 'minecraft:golden_apple', count: 1 }
-  }, '1.13.2')
-  expect(parsed.ok).toBe(true)
-  if (parsed.ok) {
-    expect(parsed.recipe.result).toBe('minecraft:golden_apple')
-    expect(parsed.recipe.sourcePath).toBe('data/minecraft/recipes/golden_apple.json')
+    for (const recipe of sample.recipes) {
+      const compiled = compileRecipe(recipe, profile.id)
+      expect(compiled.json, `${profile.id} ${recipe.name}`).not.toBeNull()
+      const schema = validateRecipeAgainstSchema(compiled.json, profile.id)
+      expect(schema, `${profile.id} ${recipe.name}: ${schema.errors.join('；')}`).toMatchObject({ valid: true })
+    }
   }
 })
 
@@ -158,7 +123,7 @@ test('解析官方风格的 modern shaped 与 legacy 对象材料', () => {
     pattern: ['###', '#X#', '###'],
     key: { '#': 'minecraft:gold_ingot', X: 'minecraft:apple' },
     result: { count: 1, id: 'minecraft:golden_apple' }
-  }, '1.21.11')
+  })
   expect(modern.ok).toBe(true)
   if (modern.ok) {
     expect(modern.recipe.kind).toBe('shaped')
@@ -170,7 +135,7 @@ test('解析官方风格的 modern shaped 与 legacy 对象材料', () => {
     type: 'minecraft:crafting_shapeless',
     ingredients: [{ item: 'minecraft:stick' }],
     result: { count: 4, id: 'minecraft:torch' }
-  }, '1.21.1')
+  })
   expect(legacy.ok).toBe(true)
   if (legacy.ok) expect(legacy.recipe.slots[0]).toBe('minecraft:stick')
 })
@@ -180,7 +145,7 @@ test('解析器将标签或替代材料标记为不可编辑而不是错误改�
     type: 'minecraft:crafting_shapeless',
     ingredients: ['#minecraft:planks'],
     result: { id: 'minecraft:oak_planks', count: 1 }
-  }, '1.21.11')
+  })
   expect(tagged).toMatchObject({ ok: false })
   if (!tagged.ok) expect(tagged.reason).toContain('标签')
 
@@ -188,7 +153,7 @@ test('解析器将标签或替代材料标记为不可编辑而不是错误改�
     type: 'minecraft:crafting_shapeless',
     ingredients: [[{ item: 'minecraft:coal' }, { item: 'minecraft:charcoal' }]],
     result: { id: 'minecraft:torch', count: 1 }
-  }, '1.21.11')
+  })
   expect(alternatives).toMatchObject({ ok: false })
 })
 
@@ -197,7 +162,7 @@ test('解析器拒绝未知配方类型并保留原因', () => {
     type: 'minecraft:smelting',
     ingredient: 'minecraft:raw_iron',
     result: { id: 'minecraft:iron_ingot', count: 1 }
-  }, '1.21.11')
+  })
   expect(result.ok).toBe(false)
   if (!result.ok) expect(result.reason).toContain('暂不支持')
 })

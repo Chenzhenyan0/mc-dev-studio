@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import type { Project, RecipeDraft, RecipeKind } from '../../shared/domain/types'
-import { createId, validateNamespace } from '../../shared/domain/paths'
-import { recipePathForVersion } from '../../shared/domain/recipe'
+import { createId, recipePath, validateNamespace } from '../../shared/domain/paths'
 import { createBlankRecipe, createEmptyProject, createSampleProject, duplicateRecipeDraft } from '../../shared/domain/project'
 import { createResourcePackProject, itemTextureDefaultName, type ImageAsset, type ResourcePackProject, type TextureOverride } from '../../shared/modules/resourcepack'
 import { createPluginProject, type PluginCommandDefinition, type PluginProjectConfig } from '../../shared/modules/pluginproject'
@@ -10,7 +9,7 @@ import { DEFAULT_VERSION } from '../../shared/minecraft/versions'
 
 export type View = 'recipes' | 'namespaces' | 'settings' | 'extensions'
 export type PreviewTab = 'recipe' | 'meta'
-export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod' | 'assistant'
+export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod'
 
 export interface ToastItem {
   id: string
@@ -80,8 +79,8 @@ export const useStudio = create<StudioState>()((set, get) => ({
   module: 'datapack',
   project: createSampleProject(),
   resourceProject: createResourcePackProject(DEFAULT_VERSION),
-  pluginProject: createPluginProject('1.21.11'),
-  modProject: createModProject('fabric', '1.21.11'),
+  pluginProject: createPluginProject(DEFAULT_VERSION),
+  modProject: createModProject('fabric', DEFAULT_VERSION),
   revision: 0,
   savedRevision: 0,
   projectPath: null,
@@ -285,7 +284,7 @@ export const useStudio = create<StudioState>()((set, get) => ({
       ...current,
       namespaces: current.namespaces.map((namespace) => (namespace === oldName ? value : namespace)),
       recipes: current.recipes.map((recipe) => recipe.namespace === oldName
-        ? { ...recipe, namespace: value, sourcePath: recipe.sourcePath ? recipePathForVersion({ namespace: value, name: recipe.name }, current.version) : recipe.sourcePath }
+        ? { ...recipe, namespace: value, sourcePath: recipe.sourcePath ? recipePath(value, recipe.name) : recipe.sourcePath }
         : recipe)
     }))
     return { ok: true }

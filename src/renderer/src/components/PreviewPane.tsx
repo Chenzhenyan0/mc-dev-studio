@@ -2,8 +2,7 @@ import { AlertCircle, Braces, Check, Clipboard, FileArchive, FileCode2, FileJson
 import { useMemo } from 'react'
 import { preservedFilePaths } from '../../../shared/domain/project'
 import { compileRecipe, slotPosition } from '../../../shared/domain/recipe'
-import { validateNamespace } from '../../../shared/domain/paths'
-import { recipePathForVersion } from '../../../shared/domain/recipe'
+import { recipePath, validateNamespace } from '../../../shared/domain/paths'
 import type { Project, ProjectValidation, RecipeDraft } from '../../../shared/domain/types'
 import { buildPackMetaRecord } from '../../../shared/minecraft/packmeta'
 import { getVersion } from '../../../shared/minecraft/versions'
@@ -39,7 +38,7 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
     : metaErrorMessages
   const validPathParts = activeRecipe && !validateNamespace(activeRecipe.namespace) && activeRecipe.name && !activeRecipe.name.startsWith('/') && !activeRecipe.name.endsWith('/')
   const outputPath = isRecipeTab
-    ? activeRecipe && validPathParts ? recipePathForVersion(activeRecipe, project.version) : '修正错误后生成保存路径'
+    ? activeRecipe && validPathParts ? recipePath(activeRecipe.namespace, activeRecipe.name) : '修正错误后生成保存路径'
     : 'pack.mcmeta'
   const exportBlocked = validation.errors.length > 0
   const expectedFiles = 1 + project.recipes.length + preservedFilePaths(project).length

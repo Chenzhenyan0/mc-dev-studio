@@ -1,8 +1,8 @@
 {
   "name": "mc-dev-studio",
-  "version": "0.3.0",
+  "version": "0.2.0",
   "description": "MC Dev Studio · Minecraft Java 版一体化开发工坊",
-  "author": "Chen_Zhenyan (陈真研)",
+  "author": "MC Dev Studio",
   "private": true,
   "main": "out/main/index.js",
   "engines": {
@@ -19,9 +19,9 @@
     "e2e": "node tests/e2e/electron.e2e.mjs",
     "verify:versions": "node scripts/verify-versions.mjs",
     "generate:icons": "node scripts/generate-icons.mjs",
-    "dist": "npm run build && node scripts/dist-signed.mjs",
-    "dist:win": "npm run build && node scripts/dist-signed.mjs --nsis",
-    "dist:portable": "npm run build && node scripts/dist-signed.mjs --zip"
+    "dist": "npm run build && electron-builder --win nsis zip --x64",
+    "dist:win": "npm run build && electron-builder --win nsis --x64",
+    "dist:portable": "npm run build && electron-builder --win zip --x64"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",

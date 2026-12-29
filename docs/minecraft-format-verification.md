@@ -1,16 +1,13 @@
-# Minecraft Java 数据包与资源包格式核验记录
+# Minecraft Java 数据包格式核验记录
 
 - 核验日期：2026-12-29（Asia/Shanghai）
-- 核验对象：Java 版 **1.13–26.4.1 共 53 个正式版**的数据包格式与资源包格式
+- 核验对象：Java 版 `1.21`–`1.21.11` 共 12 个正式版的数据包格式与资源包格式
 - 复核命令：`npm run verify:versions`
-- 全量版本明细：[version-matrix.md](version-matrix.md)
 - 本记录和脚本都只服务维护者，软件运行时完全离线，不请求这些来源。
 
-## 1. 数据包格式号：官方客户端 jar / 官方衍生摘要
+## 1. 数据包格式号：官方客户端 jar 内 `version.json`
 
-Mojang 的版本清单本身不直接列出数据包格式。因此脚本先取 `piston-meta.mojang.com` 的 `version_manifest_v2.json`，再通过 HTTP Range 请求读取每个官方客户端 jar 末尾的 ZIP 中央目录，只提取 jar 内的 `version.json`，不下载约 300 MB 的完整客户端集合。每一项都校验客户端 SHA-1。1.17 起的客户端 jar 含 `version.json`；1.14–1.16.5 的旧 jar 没有该条目时，使用 mcmeta 官方数据摘要交叉核验；1.13 三个版本按中文 Minecraft Wiki 的版本表固定。
-
-2026-12-29 的最终核验结果为 **53/53 PASS**：1.17 及以后直接读取官方客户端 `version.json`，1.14–1.16.5 用官方衍生版本摘要交叉核验，1.13 三个版本按 Wiki 表固定。以下先列出 1.21.x 的重点子表，完整 53 版本及每行来源见 [version-matrix.md](version-matrix.md)：
+Mojang 的版本清单本身不直接列出数据包格式。因此脚本先取 `piston-meta.mojang.com` 的 `version_manifest_v2.json`，再通过 HTTP Range 请求读取每个官方客户端 jar 末尾的 ZIP 中央目录，只提取 jar 内的 `version.json`，不下载约 300 MB 的完整客户端集合。每一项都校验客户端 SHA-1。2026-12-29 实测全部通过：
 
 | Java 正式版 | `world_version` | 数据包格式 `data` | 资源包格式 `resource` | 客户端 SHA-1（完整） |
 |---|---:|---:|---:|---|
@@ -137,12 +134,12 @@ Mojang 的版本清单本身不直接列出数据包格式。因此脚本先取 
 }
 ```
 
-自动测试 `tests/recipe.test.ts` 会在全部 53 个正式版上编译通用样例配方，并调用 `tests` 中的 Ajv Schema 校验；`src/main/pack.ts` 在真正导出前再次执行相同 Schema 校验，失败则拒绝写入。
+自动测试 `tests/recipe.test.ts` 会在全部 12 个正式版上编译样例配方，并调用 `tests` 中的 Ajv Schema 校验；`src/main/pack.ts` 在真正导出前再次执行相同 Schema 校验，失败则拒绝写入。
 
 ## 6. 未覆盖与边界
 
 - **未在真实 Minecraft 客户端加载验证**：本机未启动游戏进行世界内 `/reload` 验收，因此“游戏内实际加载”属于未核实项；README 提供了逐项手动清单。Schema、官方样例和真实 ZIP 回读三层证据均已具备。
-- 仅覆盖 Java 1.13–26.4.1 的 **53 个正式版**。快照和测试版会拒绝导入/导出，而不是猜测格式；1.13 的格式来源在矩阵中标注为 `pinned-wiki`。
+- 仅覆盖 Java 1.21–1.21.11 的**正式版**。快照和测试版会拒绝导入/导出，而不是猜测格式。
 - 仅覆盖**工作台有序合成**与**无序合成**两种配方。带 `tag`、替代材料数组、熔炉/切石机/锻造等其他配方会原样保留但不可在表单中编辑。
 - 客户端 jar 的 `version.json` 与语言资源、物品组件均为 Mojang 官方或脚本化整理的公开数据；第三方仓库仅作为配方字段交叉核对来源，不作为数据包格式号的唯一依据。
 - 中文 Minecraft Wiki（https://zh.minecraft.wiki/）的版本/格式表用于人工交叉参照；本软件不下载 Wiki 图片，实际物品材质从用户本机官方客户端 jar 读取。

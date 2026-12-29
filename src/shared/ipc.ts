@@ -13,62 +13,8 @@ export const IPC = {
   assetsCopyTexture: 'studio:assets-copy-texture',
   moduleExportFolder: 'studio:module-export-folder',
   moduleExportZip: 'studio:module-export-zip',
-  pickPng: 'studio:pick-png',
-  aiGetConfig: 'studio:ai-get-config',
-  aiSaveConfig: 'studio:ai-save-config',
-  aiClearKey: 'studio:ai-clear-key',
-  aiChat: 'studio:ai-chat',
-  aiTest: 'studio:ai-test',
-  aiListModels: 'studio:ai-list-models'
+  pickPng: 'studio:pick-png'
 } as const
-
-export interface AiPublicConfig {
-  baseUrl: string
-  model: string
-  hasKey: boolean
-  encryptionAvailable: boolean
-  keyStorage: 'dpapi' | 'memory' | 'none'
-}
-
-export type AiConfigResult = ({ ok: true; config: AiPublicConfig }) | Failure
-
-export interface AiConfigSaveRequest {
-  baseUrl: string
-  model: string
-  apiKey?: string
-  clearKey?: boolean
-}
-
-export interface AiChatMessage {
-  role: 'user' | 'assistant'
-  content: string
-}
-
-export interface AiChatRequest {
-  messages: AiChatMessage[]
-  context?: string
-}
-
-export interface AiChatSuccess {
-  ok: true
-  reply: string
-  model?: string
-  usage?: { promptTokens?: number; completionTokens?: number; totalTokens?: number }
-}
-
-export type AiChatResult = AiChatSuccess | Failure
-
-export interface AiModelsRequest {
-  baseUrl?: string
-  apiKey?: string
-}
-
-export interface AiModelsSuccess {
-  ok: true
-  models: string[]
-}
-
-export type AiModelsResult = AiModelsSuccess | Failure
 
 export type ModuleBundleKind = 'resourcepack' | 'plugin' | 'mod'
 
@@ -176,10 +122,4 @@ export interface StudioApi {
   exportModuleFolder(request: ModuleExportRequest): Promise<ModuleExportResult>
   exportModuleZip(request: ModuleExportRequest & { suggestedFileName: string }): Promise<ModuleExportResult>
   pickPng(): Promise<PickPngResult>
-  aiGetConfig(): Promise<AiConfigResult>
-  aiSaveConfig(request: AiConfigSaveRequest): Promise<AiConfigResult>
-  aiClearKey(): Promise<AiConfigResult>
-  aiChat(request: AiChatRequest): Promise<AiChatResult>
-  aiTest(): Promise<AiChatResult>
-  aiListModels(request: AiModelsRequest): Promise<AiModelsResult>
 }

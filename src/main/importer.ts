@@ -1,7 +1,7 @@
 import type { Project, RecipeDraft } from '../shared/domain/types'
-import { isSafeRelativePath, validateNamespace, validateProjectName } from '../shared/domain/paths'
+import { isSafeRelativePath } from '../shared/domain/paths'
 import { parseRecipeJson } from '../shared/domain/recipe'
-import { getVersion } from '../shared/minecraft/versions'
+import { validateNamespace, validateProjectName } from '../shared/domain/paths'
 import {
   detectCompatibleVersions,
   packMetaFormatText,
@@ -47,7 +47,8 @@ export function normalizePackEntries(input: Map<string, Buffer>): Map<string, Bu
 function projectNameFromSource(sourceName: string): string {
   const trimmed = sourceName.trim()
   if (trimmed && !validateProjectName(trimmed)) return trimmed
-  return '导入的数据包'
+  const fallback = '导入的数据包'
+  return fallback
 }
 
 /** Convert validated data-pack files into an editable project, preserving unsupported files byte-for-byte. */
@@ -58,21 +59,19 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
   const meta = parsePackMetaText(metaBuffer.toString('utf8'))
   const candidates = detectCompatibleVersions(meta)
   if (candidates.length === 0) {
-    throw new Error(`数据包格式为 ${packMetaFormatText(meta)}，不在当前支持的 Minecraft Java 版 1.13–26.4.1 范围内，无法安全编辑。`)
+    throw new Error(`数据包格式为 ${packMetaFormatText(meta)}，不在当前支持的 Minecraft Java 版 1.21–1.21.11 范围内，无法安全编辑。`)
   }
   const version = candidates[candidates.length - 1]
-  const profile = getVersion(version)
-  if (!profile) throw new Error('无法确定数据包的目标版本。')
   const namespaces = new Set<string>()
   const recipes: RecipeDraft[] = []
   const ownedRecipePaths: string[] = []
   const skipped: Array<{ path: string; reason: string }> = []
-  const recipeRegex = new RegExp(`^data/([^/]+)/${profile.recipeDir}/(.+)\\.json$`)
 
-  for (const path of [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'))) {
+  const sortedPaths = [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'))
+  for (const path of sortedPaths) {
     const dataMatch = /^data\/([^/]+)\//.exec(path)
     if (dataMatch && !validateNamespace(dataMatch[1])) namespaces.add(dataMatch[1])
-    const recipeMatch = recipeRegex.exec(path)
+    const recipeMatch = /^data\/([^/]+)\/recipe\/(.+)\.json$/.exec(path)
     if (!recipeMatch) continue
     const namespace = recipeMatch[1]
     const name = recipeMatch[2]
@@ -84,7 +83,7 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
       skipped.push({ path, reason: 'JSON 语法有误，已原样保留' })
       continue
     }
-    const parsed = parseRecipeJson(namespace, name, value, version)
+    const parsed = parseRecipeJson(namespace, name, value)
     if (parsed.ok) {
       recipes.push(parsed.recipe)
       ownedRecipePaths.push(path)
@@ -101,8 +100,9 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
     : `${projectName} · 导入的数据包`
   const encodedFiles: Record<string, string> = {}
   for (const path of [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'))) {
-    if (!isSafeRelativePath(path)) continue
-    encodedFiles[path] = files.get(path)!.toString('base64')
+    const safe = isSafeRelativePath(path) ? path : ''
+    if (!safe) continue
+    encodedFiles[safe] = files.get(path)!.toString('base64')
   }
   return {
     format: 'mc-dev-studio-project',

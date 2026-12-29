@@ -1,11 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { extname } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { IPC, type AiChatRequest, type AiChatResult, type AiConfigResult, type AiConfigSaveRequest, type AiModelsRequest, type AiModelsResult, type AppInfoResult, type AssetLoadResult, type CopyTextureResult, type ExportRequest, type ExportResult, type ImportResult, type ModuleExportRequest, type ModuleExportResult, type OpenProjectResult, type PickPngResult, type RevealResult, type SaveProjectRequest, type SaveProjectResult } from '../shared/ipc'
+import { IPC, type AppInfoResult, type AssetLoadResult, type CopyTextureResult, type ExportRequest, type ExportResult, type ImportResult, type ModuleExportRequest, type ModuleExportResult, type OpenProjectResult, type PickPngResult, type RevealResult, type SaveProjectRequest, type SaveProjectResult } from '../shared/ipc'
 import { slugifyFileStem } from '../shared/domain/paths'
 import type { VanillaAssetService } from './vanillaAssets'
-import type { AiConfigStore } from './aiConfigStore'
-import { requestAiCompletion, requestAiModels, sanitizeAiMessages } from './aiClient'
 import { pngDimensions } from './vanillaAssets'
 import { writeVirtualFilesFolder, writeVirtualFilesZip } from './services'
 import type { ResourcePackProject } from '../shared/modules/resourcepack'
@@ -48,83 +46,9 @@ function buildModuleFiles(kind: unknown, payload: unknown): VirtualFile[] {
 
 let registered = false
 
-export function registerIpc(vanillaAssets: VanillaAssetService, aiConfig: AiConfigStore): void {
+export function registerIpc(vanillaAssets: VanillaAssetService): void {
   if (registered) return
   registered = true
-
-  ipcMain.handle(IPC.aiGetConfig, async (): Promise<AiConfigResult> => {
-    try {
-      return { ok: true, config: aiConfig.publicConfig() }
-    } catch (error) {
-      return { ok: false, error: messageOf(error) }
-    }
-  })
-
-  ipcMain.handle(IPC.aiSaveConfig, async (_event, raw: AiConfigSaveRequest): Promise<AiConfigResult> => {
-    try {
-      const config = await aiConfig.save({
-        baseUrl: String(raw?.baseUrl ?? ''),
-        model: String(raw?.model ?? ''),
-        apiKey: typeof raw?.apiKey === 'string' ? raw.apiKey : undefined,
-        clearKey: raw?.clearKey === true
-      })
-      return { ok: true, config }
-    } catch (error) {
-      return { ok: false, error: messageOf(error) }
-    }
-  })
-
-  ipcMain.handle(IPC.aiClearKey, async (): Promise<AiConfigResult> => {
-    try {
-      return { ok: true, config: await aiConfig.clearKey() }
-    } catch (error) {
-      return { ok: false, error: messageOf(error) }
-    }
-  })
-
-  ipcMain.handle(IPC.aiChat, async (_event, raw: AiChatRequest): Promise<AiChatResult> => {
-    try {
-      const config = aiConfig.requestConfig()
-      if (!config) return { ok: false, error: '尚未配置 AI 服务，请先在 AI 助手中填写 Base URL、模型和 API Key。' }
-      const messages = sanitizeAiMessages(Array.isArray(raw?.messages) ? raw.messages : [])
-      const context = typeof raw?.context === 'string' ? raw.context.slice(0, 30000) : ''
-      const system = `你是 MC Dev Studio 的中文 AI 开发助手，专精 Minecraft Java 版数据包、资源包、Paper/Spigot 服务端插件，以及 Fabric/Forge/NeoForge/Quilt 模组工程。
-请用简体中文回答，给出可以实际执行的步骤或 JSON/Gradle/Java 片段。不要声称你已经修改了用户的文件或执行过游戏/服务器。遇到不确定的版本 API、格式或未验证行为时必须明确说明，并建议核对对应版本的官方文档或原版文件。
-${context ? `\n以下是用户当前工作区的只读上下文，可能不完整；只把它当参考，不要盲信：\n${context}` : ''}`
-      const result = await requestAiCompletion(config, [{ role: 'system', content: system }, ...messages])
-      return { ok: true, reply: result.reply, model: result.model, usage: result.usage }
-    } catch (error) {
-      return { ok: false, error: messageOf(error) }
-    }
-  })
-
-  ipcMain.handle(IPC.aiListModels, async (_event, raw: AiModelsRequest): Promise<AiModelsResult> => {
-    try {
-      const saved = aiConfig.requestConfig()
-      const baseUrl = typeof raw?.baseUrl === 'string' && raw.baseUrl.trim() ? raw.baseUrl : saved?.baseUrl ?? ''
-      const apiKey = typeof raw?.apiKey === 'string' && raw.apiKey.trim() ? raw.apiKey : saved?.apiKey ?? ''
-      if (!baseUrl) return { ok: false, error: '请先填写 Base URL。' }
-      if (!apiKey) return { ok: false, error: '请先填写 API Key。' }
-      const models = await requestAiModels({ baseUrl, apiKey })
-      return { ok: true, models }
-    } catch (error) {
-      return { ok: false, error: messageOf(error) }
-    }
-  })
-
-  ipcMain.handle(IPC.aiTest, async (): Promise<AiChatResult> => {
-    try {
-      const config = aiConfig.requestConfig()
-      if (!config) return { ok: false, error: '尚未配置 AI 服务，请先保存 Base URL、模型和 API Key。' }
-      const result = await requestAiCompletion(config, [
-        { role: 'system', content: '你是连接测试助手。只回复“OK”。' },
-        { role: 'user', content: '请只回复 OK。' }
-      ], fetch, 30000)
-      return { ok: true, reply: result.reply, model: result.model, usage: result.usage }
-    } catch (error) {
-      return { ok: false, error: messageOf(error) }
-    }
-  })
 
   ipcMain.handle(IPC.pickPng, async (event): Promise<PickPngResult> => {
     try {

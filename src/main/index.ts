@@ -1,8 +1,7 @@
-import { app, BrowserWindow, Menu, protocol, safeStorage } from 'electron'
+import { app, BrowserWindow, Menu, protocol } from 'electron'
 import { join } from 'node:path'
 import { registerIpc } from './ipc'
 import { registerVanillaTextureProtocol, VanillaAssetService } from './vanillaAssets'
-import { AiConfigStore } from './aiConfigStore'
 
 if (process.env.MC_STUDIO_USER_DATA) {
   app.setPath('userData', process.env.MC_STUDIO_USER_DATA)
@@ -74,13 +73,11 @@ if (!hasLock) {
     }
   })
 
-  void app.whenReady().then(async () => {
+  void app.whenReady().then(() => {
     Menu.setApplicationMenu(null)
     const vanillaAssets = new VanillaAssetService(app.getPath('userData'))
-    const aiConfig = new AiConfigStore(app.getPath('userData'), safeStorage)
-    await aiConfig.init()
     registerVanillaTextureProtocol(vanillaAssets)
-    registerIpc(vanillaAssets, aiConfig)
+    registerIpc(vanillaAssets)
     createMainWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow()

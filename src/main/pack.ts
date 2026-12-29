@@ -1,5 +1,5 @@
-import { assertSafeRelativePath } from '../shared/domain/paths'
-import { compileRecipe, recipePathForVersion } from '../shared/domain/recipe'
+import { assertSafeRelativePath, recipePath } from '../shared/domain/paths'
+import { compileRecipe } from '../shared/domain/recipe'
 import { preservedFilePaths, validateProject } from '../shared/domain/project'
 import type { Project } from '../shared/domain/types'
 import { buildPackMetaRecord } from '../shared/minecraft/packmeta'
@@ -36,7 +36,7 @@ export function buildPack(project: Project): BuiltPack {
     if (!compiled.json) throw new Error(`配方 ${recipe.namespace}:${recipe.name} 无效：${compiled.errors.map((issue) => issue.message).join('；')}`)
     const schemaResult = validateRecipeAgainstSchema(compiled.json, project.version)
     if (!schemaResult.valid) throw new Error(`配方 ${recipe.namespace}:${recipe.name} 未通过 Schema 校验：${schemaResult.errors.join('；')}`)
-    const rel = assertSafeRelativePath(recipePathForVersion(recipe, project.version))
+    const rel = assertSafeRelativePath(recipePath(recipe.namespace, recipe.name))
     if (files.has(rel)) throw new Error(`导出路径重复：${rel}`)
     files.set(rel, jsonBuffer(compiled.json))
     generatedPaths.push(rel)

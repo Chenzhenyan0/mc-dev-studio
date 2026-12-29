@@ -15,13 +15,7 @@ const api: StudioApi = {
   copyVanillaTexture: (itemId) => ipcRenderer.invoke(IPC.assetsCopyTexture, itemId),
   exportModuleFolder: (request) => ipcRenderer.invoke(IPC.moduleExportFolder, request),
   exportModuleZip: (request) => ipcRenderer.invoke(IPC.moduleExportZip, request),
-  pickPng: () => ipcRenderer.invoke(IPC.pickPng),
-  aiGetConfig: () => ipcRenderer.invoke(IPC.aiGetConfig),
-  aiSaveConfig: (request) => ipcRenderer.invoke(IPC.aiSaveConfig, request),
-  aiClearKey: () => ipcRenderer.invoke(IPC.aiClearKey),
-  aiChat: (request) => ipcRenderer.invoke(IPC.aiChat, request),
-  aiTest: () => ipcRenderer.invoke(IPC.aiTest),
-  aiListModels: (request) => ipcRenderer.invoke(IPC.aiListModels, request)
+  pickPng: () => ipcRenderer.invoke(IPC.pickPng)
 }
 
 contextBridge.exposeInMainWorld('studio', api)

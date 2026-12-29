@@ -1,21 +1,13 @@
 /**
  * Maintainer verification only. Requires network access.
- * Reads Mojang's official release manifest and (where present) range-extracts version.json
- * from each client jar. For older jars without version.json, uses Mojang-derived mcmeta
- * version summaries; 1.13 is pinned from the documented pack-format table because mcmeta
- * summaries begin at 1.14.
+ * Reads Mojang's official version manifest, range-extracts version.json from every
+ * Java 1.21.x client jar, and compares its pack version fields with the offline table.
  */
 import { inflateRawSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 
 const manifestUrl = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
-const summaryUrl = 'https://raw.githubusercontent.com/misode/mcmeta/summary/versions/data.min.json'
 const local = JSON.parse(readFileSync(new URL('../src/shared/minecraft/versions.json', import.meta.url), 'utf8'))
-
-function parseSemver(id) {
-  const match = /^(\d+)\.(\d+)(?:\.(\d+))?$/.exec(id)
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)] : null
-}
 
 async function range(url, start, end) {
   const response = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } })
@@ -24,7 +16,7 @@ async function range(url, start, end) {
 }
 
 async function versionJsonFromJar(url, size) {
-  const tailLength = Math.min(size, 8 * 1024 * 1024)
+  const tailLength = Math.min(size, 4 * 1024 * 1024)
   const tailStart = size - tailLength
   const tail = await range(url, tailStart, size - 1)
   let eocd = -1
@@ -55,58 +47,42 @@ async function versionJsonFromJar(url, size) {
     }
     p += 46 + nameLength + extraLength + commentLength
   }
-  return null
+  throw new Error('version.json not found in client jar')
 }
 
-function packFromOfficial(value) {
-  if (!value) return null
-  if (typeof value.data === 'number' && typeof value.resource === 'number') {
-    return { data: { major: value.data, minor: 0 }, resource: { major: value.resource, minor: 0 } }
-  }
-  if (typeof value.data_major === 'number' && typeof value.resource_major === 'number') {
-    return { data: { major: value.data_major, minor: value.data_minor ?? 0 }, resource: { major: value.resource_major, minor: value.resource_minor ?? 0 } }
-  }
-  return null
+function packVersionFromOfficial(value) {
+  if (typeof value.data === 'number') return { major: value.data, minor: 0 }
+  return { major: value.data_major, minor: value.data_minor ?? 0 }
 }
 
-function packFromSummary(summary) {
-  return {
-    data: { major: summary.data_pack_version, minor: summary.data_pack_version_minor ?? 0 },
-    resource: { major: summary.resource_pack_version, minor: summary.resource_pack_version_minor ?? 0 }
-  }
+function resourceVersionFromOfficial(value) {
+  if (typeof value.resource === 'number') return { major: value.resource, minor: 0 }
+  return { major: value.resource_major, minor: value.resource_minor ?? 0 }
 }
 
 const manifest = await (await fetch(manifestUrl)).json()
-const summary = new Map((await (await fetch(summaryUrl)).json()).map((entry) => [entry.id, entry]))
 const releases = manifest.versions
-  .filter((version) => version.type === 'release' && (() => { const p = parseSemver(version.id); return p && (p[0] > 1 || (p[0] === 1 && p[1] >= 13)) })())
+  .filter((version) => version.type === 'release' && /^1\.21(?:\.\d+)?$/.test(version.id))
   .sort((a, b) => new Date(a.releaseTime) - new Date(b.releaseTime))
 
-if (releases.length !== local.releases.length) throw new Error(`Release count mismatch: official ${releases.length}, local ${local.releases.length}`)
+if (releases.length !== 12) throw new Error(`Expected 12 Java 1.21.x releases, got ${releases.length}`)
 let failed = false
-let passed = 0
 for (const release of releases) {
-  const expected = local.releases.find((item) => item.id === release.id)
-  if (!expected) { failed = true; console.log(`FAIL  Java ${release.id} missing locally`); continue }
   const metadata = await (await fetch(release.url)).json()
-  let official = null
-  try { official = await versionJsonFromJar(metadata.downloads.client.url, metadata.downloads.client.size) } catch { /* old jar may not contain version.json */ }
-  const summaryEntry = summary.get(release.id)
-  const officialPack = packFromOfficial(official?.pack_version)
-  const fallbackPack = summaryEntry ? packFromSummary(summaryEntry) : { data: expected.pack, resource: expected.resourcePack }
-  const pack = officialPack ?? fallbackPack
-  const dataVersion = official?.world_version ?? summaryEntry?.data_version ?? expected.dataVersion
-  const ok = expected.pack.major === pack.data.major && expected.pack.minor === pack.data.minor
-    && expected.resourcePack.major === pack.resource.major && expected.resourcePack.minor === pack.resource.minor
-    && expected.dataVersion === dataVersion
-  if (ok) passed++
-  else failed = true
-  const source = officialPack ? 'client-version.json' : (summaryEntry ? 'mcmeta-summary' : 'pinned-table')
-  console.log(`${ok ? 'PASS' : 'FAIL'}  Java ${release.id.padEnd(8)} data=${String(dataVersion).padEnd(5)} pack=${pack.data.major}.${pack.data.minor} resource=${pack.resource.major}.${pack.resource.minor} source=${source} client=${metadata.downloads.client.sha1.slice(0, 12)}`)
+  const official = await versionJsonFromJar(metadata.downloads.client.url, metadata.downloads.client.size)
+  const pack = packVersionFromOfficial(official.pack_version)
+  const resource = resourceVersionFromOfficial(official.pack_version)
+  const expected = local.releases.find((item) => item.id === release.id)
+  const ok = expected
+    && expected.pack.major === pack.major && expected.pack.minor === pack.minor
+    && expected.resourcePack.major === resource.major && expected.resourcePack.minor === resource.minor
+    && expected.dataVersion === official.world_version
+  if (!ok) failed = true
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Java ${release.id.padEnd(8)} data=${String(official.world_version).padEnd(5)} pack=${pack.major}.${pack.minor} resource=${resource.major}.${resource.minor}  client=${metadata.downloads.client.sha1}`)
 }
 if (failed) {
-  console.error('Offline version table does not match the available official references.')
+  console.error('Offline version table does not match official client jars.')
   process.exit(1)
 }
-console.log(`All ${passed}/${releases.length} Java 1.13–26.4.1 release pack formats match available official client version.json / derived version summaries.`)
+console.log(`All ${releases.length} Java 1.21.x data-pack and resource-pack formats match Mojang's official client version.json.`)
 console.log(`Verified at ${new Date().toISOString()}`)

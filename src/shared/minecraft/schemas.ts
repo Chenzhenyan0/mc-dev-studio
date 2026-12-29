@@ -1,11 +1,21 @@
 import Ajv, { type ErrorObject, type ValidateFunction } from 'ajv'
-import { getVersion, type VersionProfile } from '../minecraft/versions'
+import { getVersion } from '../minecraft/versions'
 
 const ajv = new Ajv({ allErrors: true, strict: false })
 
 const ITEM_ID = '^#?[a-z0-9_.-]+:[a-z0-9_./-]+$'
 const RESULT_ID = '^[a-z0-9_.-]+:[a-z0-9_./-]+$'
-const CATEGORY_ENUM = ['building', 'redstone', 'equipment', 'misc']
+
+const shared = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    type: { type: 'string' },
+    category: { type: 'string', enum: ['building', 'redstone', 'equipment', 'misc'] },
+    group: { type: 'string', maxLength: 128 },
+    show_notification: { type: 'boolean' }
+  }
+}
 
 function ingredientSchema(legacy: boolean): Record<string, unknown> {
   if (legacy) {
@@ -17,6 +27,7 @@ function ingredientSchema(legacy: boolean): Record<string, unknown> {
     }
   }
   return {
+    definitions: {},
     oneOf: [
       { type: 'string', pattern: ITEM_ID },
       { type: 'array', minItems: 1, items: { type: 'string', pattern: RESULT_ID } }
@@ -24,41 +35,32 @@ function ingredientSchema(legacy: boolean): Record<string, unknown> {
   }
 }
 
-function resultSchema(legacy: boolean): Record<string, unknown> {
-  const idKey = legacy ? 'item' : 'id'
+function resultSchema(): Record<string, unknown> {
   return {
     type: 'object',
     additionalProperties: false,
-    required: [idKey],
+    required: ['id', 'count'],
     properties: {
-      [idKey]: { type: 'string', pattern: RESULT_ID, not: { const: 'minecraft:air' } },
+      id: { type: 'string', pattern: RESULT_ID, not: { const: 'minecraft:air' } },
       count: { type: 'integer', minimum: 1, maximum: 99 }
     }
   }
 }
 
-function buildRecipeSchema(kind: 'shaped' | 'shapeless', profile: VersionProfile): Record<string, unknown> {
-  const properties: Record<string, unknown> = {
-    type: { const: kind === 'shaped' ? 'minecraft:crafting_shaped' : 'minecraft:crafting_shapeless' },
-    group: { type: 'string', maxLength: 128 },
-    result: resultSchema(profile.resultStyle === 'item-v1')
-  }
-  const required = ['type', 'result', kind === 'shaped' ? 'pattern' : 'ingredients']
-  if (profile.supportsCategory) {
-    properties.category = { type: 'string', enum: CATEGORY_ENUM }
-    required.push('category')
-  }
-  if (profile.supportsShowNotification) properties.show_notification = { type: 'boolean' }
-  const schema: Record<string, unknown> = {
+function buildRecipeSchema(kind: 'shaped' | 'shapeless', legacy: boolean): Record<string, unknown> {
+  const base: Record<string, unknown> = {
     $schema: 'http://json-schema.org/draft-07/schema#',
-    $id: `mcdev.recipe.${profile.id.replace(/[^a-z0-9]/gi, '_')}.${kind}.json`,
-    type: 'object',
-    additionalProperties: false,
-    required,
-    properties
+    $id: `mcdev.recipe.${kind}.${legacy ? 'legacy' : 'modern'}.json`,
+    ...shared,
+    required: ['type', 'category', 'result', kind === 'shaped' ? 'pattern' : 'ingredients'],
+    properties: {
+      ...shared.properties,
+      type: { const: kind === 'shaped' ? 'minecraft:crafting_shaped' : 'minecraft:crafting_shapeless' },
+      result: resultSchema()
+    }
   }
-  if (profile.ingredientStyle === 'object-v1') {
-    schema.definitions = {
+  if (legacy) {
+    base.definitions = {
       itemId: { type: 'string', pattern: ITEM_ID, not: { const: 'minecraft:air' } },
       tagId: { type: 'string', pattern: '^#[a-z0-9_.-]+:[a-z0-9_./-]+$' },
       ingredientValue: {
@@ -70,31 +72,36 @@ function buildRecipeSchema(kind: 'shaped' | 'shapeless', profile: VersionProfile
     }
   }
   if (kind === 'shaped') {
-    properties.pattern = { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', minLength: 1, maxLength: 3 } }
-    properties.key = {
+    ;(base.properties as Record<string, unknown>).pattern = {
+      type: 'array',
+      minItems: 1,
+      maxItems: 3,
+      items: { type: 'string', minLength: 1, maxLength: 3 }
+    }
+    ;(base.properties as Record<string, unknown>).key = {
       type: 'object',
       minProperties: 1,
-      additionalProperties: ingredientSchema(profile.ingredientStyle === 'object-v1')
+      additionalProperties: ingredientSchema(legacy)
     }
   } else {
-    properties.ingredients = {
+    ;(base.properties as Record<string, unknown>).ingredients = {
       type: 'array',
       minItems: 1,
       maxItems: 9,
-      items: ingredientSchema(profile.ingredientStyle === 'object-v1')
+      items: ingredientSchema(legacy)
     }
   }
-  return schema
+  return base
 }
 
 const validators = new Map<string, ValidateFunction>()
 const packValidators = new Map<string, ValidateFunction>()
 
-function recipeValidator(profile: VersionProfile, kind: 'shaped' | 'shapeless'): ValidateFunction {
-  const key = `${profile.id}:${kind}`
+function recipeValidator(legacy: boolean, kind: 'shaped' | 'shapeless'): ValidateFunction {
+  const key = `${kind}:${legacy ? 'legacy' : 'modern'}`
   let validator = validators.get(key)
   if (!validator) {
-    validator = ajv.compile(buildRecipeSchema(kind, profile))
+    validator = ajv.compile(buildRecipeSchema(kind, legacy))
     validators.set(key, validator)
   }
   return validator
@@ -154,7 +161,7 @@ export function validateRecipeAgainstSchema(json: unknown, version: string): { v
   const type = (json as Record<string, unknown>).type
   const kind = type === 'minecraft:crafting_shaped' ? 'shaped' : type === 'minecraft:crafting_shapeless' ? 'shapeless' : null
   if (!kind) return { valid: false, errors: ['未知的配方类型'] }
-  const validate = recipeValidator(profile, kind)
+  const validate = recipeValidator(profile.ingredientStyle === 'object-v1', kind)
   const valid = validate(json) as boolean
   return { valid, errors: valid ? [] : formatSchemaErrors(validate.errors) }
 }

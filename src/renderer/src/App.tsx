@@ -21,7 +21,6 @@ import ModulePreview from './components/ModulePreview'
 import ResourcePackWorkspace from './components/ResourcePackWorkspace'
 import PluginWorkspace from './components/PluginWorkspace'
 import ModWorkspace from './components/ModWorkspace'
-import AIAssistantWorkspace from './components/AIAssistantWorkspace'
 import ModuleExportModal from './components/ModuleExportModal'
 import AssetStatusNotice from './components/AssetStatus'
 import ImportedBanner from './components/ImportedBanner'
@@ -104,9 +103,7 @@ export default function App() {
       ? resourceProject.version
       : module === 'plugin'
         ? pluginProject.minecraftVersion
-        : module === 'mod'
-          ? modProject.minecraftVersion
-          : project.version
+        : modProject.minecraftVersion
 
   useEffect(() => {
     if (module === 'datapack' || module === 'resourcepack') void loadAssets(activeVersion)
@@ -117,7 +114,7 @@ export default function App() {
   }, [module])
 
   const moduleOutput = useMemo<ModuleOutput | null>(() => {
-    if (module === 'datapack' || module === 'assistant') return null
+    if (module === 'datapack') return null
     if (module === 'resourcepack') {
       const issues = [...resourceIssues]
       const errors = issues.filter((issue) => issue.severity === 'error').map((issue) => issue.message)
@@ -177,11 +174,11 @@ export default function App() {
   }, [validation])
 
   const dirty = revision !== savedRevision
-  const projectName = module === 'datapack' ? project.name : module === 'resourcepack' ? resourceProject.name : module === 'plugin' ? pluginProject.pluginName : module === 'mod' ? modProject.name : 'AI 开发助手'
+  const projectName = module === 'datapack' ? project.name : module === 'resourcepack' ? resourceProject.name : module === 'plugin' ? pluginProject.pluginName : modProject.name
   const exportLabel = module === 'datapack' ? '导出数据包' : module === 'resourcepack' ? '导出资源包' : module === 'plugin' ? '导出插件' : '导出模组'
   const statusLabel = module === 'datapack'
     ? dirty ? '未保存' : lastSavedAt ? '已保存' : '示例项目'
-    : module === 'resourcepack' ? '资源包工程' : module === 'plugin' ? '服务端插件' : module === 'mod' ? modLoaderLabel(modProject.loader) : 'OpenAI 兼容'
+    : module === 'resourcepack' ? '资源包工程' : module === 'plugin' ? '服务端插件' : modLoaderLabel(modProject.loader)
   const statusKind = module === 'datapack' ? (dirty ? 'dirty' : lastSavedAt ? 'saved' : 'neutral') : 'neutral'
 
   async function saveProject() {
@@ -322,7 +319,6 @@ export default function App() {
   }
 
   function triggerExport(mode?: 'folder' | 'zip') {
-    if (module === 'assistant') return
     if (module === 'datapack') openDataPackExport(mode)
     else openModuleExport(mode ?? 'zip')
   }
@@ -372,14 +368,13 @@ export default function App() {
         statusKind={statusKind}
         exportLabel={exportLabel}
         showDataPackActions={module === 'datapack'}
-        showExport={module !== 'assistant'}
         onNew={requestNewProject}
         onOpen={requestOpenProject}
         onImport={() => setImportOpen(true)}
         onSave={() => void saveProject()}
         onExport={() => triggerExport('zip')}
       />
-      <div className={`body-grid ${module === 'assistant' ? 'assistant-only' : module === 'datapack' ? 'with-subnav' : 'module-only'}`}>
+      <div className={`body-grid ${module === 'datapack' ? 'with-subnav' : 'module-only'}`}>
         <ModuleRail activeVersion={activeVersion} />
         {module === 'datapack' && <Sidebar validation={validation} />}
         <main className="main-column">
@@ -409,7 +404,6 @@ export default function App() {
           {module === 'resourcepack' && <ResourcePackWorkspace project={resourceProject} issues={resourceIssues} onExport={(mode) => openModuleExport(mode)} />}
           {module === 'plugin' && <PluginWorkspace project={pluginProject} issues={pluginIssues} onExport={(mode) => openModuleExport(mode)} onReset={resetPluginProject} />}
           {module === 'mod' && <ModWorkspace project={modProject} issues={modIssues} fileCount={moduleOutput?.files.length ?? 0} onExport={(mode) => openModuleExport(mode)} onReset={resetModProject} />}
-          {module === 'assistant' && <AIAssistantWorkspace />}
         </main>
         {module === 'datapack' ? (
           <PreviewPane

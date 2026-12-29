@@ -1,4 +1,4 @@
-export type ExtensionKind = 'data-pack' | 'resource-pack' | 'server-plugin' | 'mod' | 'assistant'
+export type ExtensionKind = 'data-pack' | 'resource-pack' | 'server-plugin' | 'mod'
 
 export interface StudioExtension {
   id: string
@@ -21,7 +21,7 @@ export const EXTENSIONS: StudioExtension[] = [
     status: 'available',
     summary: '用可视化 3×3 表单生成有序与无序合成配方，实时校验并导出标准数据包。',
     boundary: 'src/shared/minecraft + src/shared/domain/recipe.ts',
-    capabilities: ['有序合成 crafting_shaped', '无序合成 crafting_shapeless', '1.13–26.4.1 版本档案', '数据包文件夹与 ZIP 导出'],
+    capabilities: ['有序合成 crafting_shaped', '无序合成 crafting_shapeless', '1.21–1.21.11 版本档案', '数据包文件夹与 ZIP 导出'],
     entry: 'recipes'
   },
   {
@@ -53,16 +53,6 @@ export const EXTENSIONS: StudioExtension[] = [
     boundary: 'src/shared/modules/modproject.ts + 各加载器官方模板契约',
     capabilities: ['Fabric', 'Forge', 'NeoForge', 'Quilt', '1.21.1 / 1.21.11 工程档案'],
     entry: 'mod'
-  },
-  {
-    id: 'ai.assistant',
-    title: 'AI · 跨工作台开发助手',
-    kind: 'assistant',
-    status: 'available',
-    summary: '接入用户自备的 OpenAI 兼容模型服务，读取当前工作台文本上下文并给出中文开发建议。',
-    boundary: 'src/main/aiClient.ts + src/main/aiConfigStore.ts + 独立 AI 助手页面',
-    capabilities: ['自定义 Base URL', 'API Key 本机加密保存', '模型名称配置', '当前项目上下文', '连接测试'],
-    entry: 'assistant'
   },
   {
     id: 'data-pack.loot-table',
@@ -100,8 +90,7 @@ export const EXTENSION_KIND_LABEL: Record<ExtensionKind, string> = {
   'data-pack': '数据包',
   'resource-pack': '资源包',
   'server-plugin': '服务端插件',
-  mod: '模组',
-  assistant: 'AI 助手'
+  mod: '模组'
 }
 
 export function getExtension(id: string): StudioExtension | undefined {

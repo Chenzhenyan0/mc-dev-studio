@@ -39,21 +39,9 @@ export const PLUGIN_PLATFORMS: Array<{ value: PluginPlatform; label: string; des
   { value: 'spigot', label: 'Spigot', description: 'Bukkit/Spigot API，生成代码保持基础 JavaPlugin 兼容' }
 ]
 
-const PAPER_API_VERSIONS = new Set([
-  '1.17', '1.17.1', '1.18', '1.18.1', '1.18.2', '1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4',
-  '1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6',
-  '1.21', '1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11'
-])
-
 export function supportedPluginVersions(platform: PluginPlatform): string[] {
-  const maxIndex = VERSIONS.findIndex((version) => version.id === '1.21.11')
-  const all = VERSIONS.slice(0, maxIndex + 1).map((version) => version.id).filter((version) => version !== '1.21.2')
-  return platform === 'paper' ? all.filter((version) => PAPER_API_VERSIONS.has(version)) : all
-}
-
-export function pluginApiVersion(id: string): string {
-  const parts = id.split('.')
-  return `${parts[0]}.${parts[1]}`
+  const all = VERSIONS.map((version) => version.id)
+  return platform === 'paper' ? all.filter((version) => version !== '1.21.2') : all
 }
 
 export function createPluginProject(minecraftVersion = '1.21.11'): PluginProjectConfig {
@@ -111,17 +99,15 @@ export function buildPluginProjectFiles(config: PluginProjectConfig): VirtualFil
   const issues = validatePluginProject(config)
   const errors = issues.filter((issue) => issue.severity === 'error')
   if (errors.length > 0) throw new Error(`插件工程尚未通过校验：${errors.slice(0, 3).map((issue) => issue.message).join('；')}`)
-  const profile = getVersion(config.minecraftVersion)
-  if (!profile) throw new Error('未知的 Minecraft 版本。')
-  const javaVersion = profile.javaVersion
-  const apiVersion = pluginApiVersion(config.minecraftVersion)
+  const version = getVersion(config.minecraftVersion)
+  if (!version) throw new Error('未知的 Minecraft 版本。')
   const repoBlock = config.platform === 'paper'
     ? `repositories {\n    mavenCentral()\n    maven { url = 'https://repo.papermc.io/repository/maven-public/' }\n}`
     : `repositories {\n    mavenCentral()\n    maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }\n}`
   const commandYaml = config.commands.length > 0
     ? `commands:\n${config.commands.map((command) => `  ${command.name}:\n    description: ${yamlQuote(command.description)}\n    usage: ${yamlQuote('/' + command.name)}`).join('\n')}\n`
     : ''
-  const pluginYml = `name: ${config.pluginName}\nversion: ${yamlQuote(config.version)}\nmain: ${config.packageName}.${config.mainClass}\ndescription: ${yamlQuote(config.description)}\nauthor: ${yamlQuote(config.author)}\napi-version: '${apiVersion}'\n${commandYaml}`
+  const pluginYml = `name: ${config.pluginName}\nversion: ${yamlQuote(config.version)}\nmain: ${config.packageName}.${config.mainClass}\ndescription: ${yamlQuote(config.description)}\nauthor: ${yamlQuote(config.author)}\napi-version: '1.21'\n${commandYaml}`
   const commandJava = config.commands.length > 0
     ? `\n        ${config.commands.map((command) => `getCommand(${javaString(command.name)}).setExecutor((sender, cmd, label, args) -> {\n            sender.sendMessage(${javaString('你好，' + command.description)});\n            return true;\n        });`).join('\n        ')}\n`
     : ''
@@ -159,7 +145,7 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(${javaVersion})
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -174,7 +160,7 @@ tasks.withType(JavaCompile).configureEach {
     textFile('src/main/resources/plugin.yml', pluginYml),
     textFile(`src/main/java/${config.packageName.replace(/\./g, '/')}/${config.mainClass}.java`, mainJava),
     textFile('.gitignore', 'build/\n.gradle/\n.idea/\n*.iml\nout/\nrun/\n'),
-    textFile('README.md', `# ${config.pluginName}\n\n${config.description}\n\n- 服务端平台：${config.platform === 'paper' ? 'Paper' : 'Spigot'}\n- 目标 Minecraft：Java ${config.minecraftVersion}\n- Java：${javaVersion}\n- API 依赖：\`${pluginApiMavenCoordinate(config.platform, config.minecraftVersion)}\`\n- API version：\`${apiVersion}\`\n- 命令：${config.commands.length ? config.commands.map((command) => '/' + command.name).join('、') : '无'}\n\n## 构建\n\n需要 JDK ${javaVersion} 和 Gradle 9.x。\n\n\`\`\`powershell\ngradle build\n\`\`\`\n\n构建产物位于 \`build/libs/\`，放入服务端 \`plugins/\` 目录后重启服务器。\n`)
+    textFile('README.md', `# ${config.pluginName}\n\n${config.description}\n\n- 服务端平台：${config.platform === 'paper' ? 'Paper' : 'Spigot'}\n- 目标 Minecraft：Java ${config.minecraftVersion}\n- Java：21\n- API 依赖：\`${pluginApiMavenCoordinate(config.platform, config.minecraftVersion)}\`\n- 命令：${config.commands.length ? config.commands.map((command) => '/' + command.name).join('、') : '无'}\n\n## 构建\n\n需要 JDK 21 和 Gradle 9.x。\n\n\`\`\`powershell\ngradle build\n\`\`\`\n\n构建产物位于 \`build/libs/\`，放入服务端 \`plugins/\` 目录后重启服务器。\n`)
   ]
   return sortedFiles(files)
 }

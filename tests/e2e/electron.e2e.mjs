@@ -1,6 +1,5 @@
 import { _electron as electron } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import JSZip from 'jszip'
@@ -18,34 +17,6 @@ const texturePng = join(runDir, 'replace-texture.png')
 const shots = join(runDir, 'screenshots')
 for (const dir of [profile, importFolder, exportParent, moduleParent, shots]) mkdirSync(dir, { recursive: true })
 copyFileSync(resolve('build/icon.png'), texturePng)
-
-const aiRequests = []
-const modelRequests = []
-const aiServer = createServer((request, response) => {
-  if (request.method === 'GET' && request.url === '/v1/models') {
-    modelRequests.push({ auth: request.headers.authorization })
-    response.writeHead(200, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ object: 'list', data: [{ id: 'mock-model' }, { id: 'mock-model-2' }] }))
-    return
-  }
-  if (request.method !== 'POST' || request.url !== '/v1/chat/completions') {
-    response.writeHead(404, { 'content-type': 'application/json' })
-    response.end('{"error":"not found"}')
-    return
-  }
-  const chunks = []
-  request.on('data', (chunk) => chunks.push(chunk))
-  request.on('end', () => {
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-    aiRequests.push({ auth: request.headers.authorization, body })
-    const user = body.messages?.filter((message) => message.role === 'user').at(-1)?.content ?? ''
-    const reply = /只回复 OK/.test(user) ? 'OK' : 'AI_E2E_OK 已读取当前工作区上下文。'
-    response.writeHead(200, { 'content-type': 'application/json' })
-    response.end(JSON.stringify({ model: 'mock-model', choices: [{ message: { content: reply } }], usage: { prompt_tokens: 10, completion_tokens: 4, total_tokens: 14 } }))
-  })
-})
-await new Promise((resolveListen) => aiServer.listen(0, '127.0.0.1', resolveListen))
-const aiPort = aiServer.address().port
 
 // Fixture: a real 1.21.11 data pack with one editable modern recipe and one unknown file.
 mkdirSync(join(importFolder, 'data', 'e2e', 'recipe'), { recursive: true })
@@ -99,7 +70,6 @@ try {
   assert.equal(await page.title(), 'MC Dev Studio · 一体化开发工坊')
   assert.match(await page.locator('body').innerText(), /紫晶工坊/)
   assert.match(await page.locator('body').innerText(), /离线物品库/)
-  assert.equal(await page.locator('.asset-source-label').innerText(), '原版')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, '页面不应出现横向溢出')
   steps.push('数据包首屏、原生物品纹理与 CodeMirror 实时 JSON 渲染通过')
   await screenshot('01-workspace-top')
@@ -163,10 +133,6 @@ try {
   await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('"pack_format": 48'))
   await page.locator('#version-select').selectOption('1.21.11')
   await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('"pack_format": 94'))
-  assert.match(await page.locator('body').innerText(), /陈真研（Chen_Zhenyan）/)
-  await page.locator('.view-scroll').evaluate((element) => { element.scrollTop = element.scrollHeight })
-  await page.waitForTimeout(180)
-  await screenshot('04-settings-about')
   await page.locator('.side-nav .nav-item', { hasText: '命名空间' }).click()
   await page.locator('.namespace-create input').fill('e2e_tools')
   await page.locator('.namespace-form button[type="submit"]').click()
@@ -254,28 +220,6 @@ try {
   await page.getByRole('button', { name: '继续编辑' }).click()
   steps.push('模组：显示 Fabric/Forge/NeoForge/Quilt 四加载器，生成 Forge 工程文件夹并回读元数据/主类')
 
-  // AI assistant: configure against a local OpenAI-compatible mock and verify key isn't sent to renderer.
-  await page.locator('.module-rail-item', { hasText: 'AI 助手' }).click()
-  await page.waitForSelector('.ai-workspace')
-  await page.locator('#ai-base-url').fill(`http://127.0.0.1:${aiPort}/v1`)
-  await page.locator('#ai-model').fill('mock-model')
-  await page.locator('#ai-api-key').fill('e2e-not-a-real-key')
-  await page.getByRole('button', { name: '获取模型列表' }).click()
-  await page.getByText('已获取 2 个模型', { exact: false }).waitFor()
-  assert.equal(await page.locator('#ai-model-options option').count(), 2)
-  assert.equal(modelRequests.length >= 1, true, '应至少请求一次 /v1/models')
-  assert.equal(modelRequests[0].auth, 'Bearer e2e-not-a-real-key')
-  await page.getByRole('button', { name: '保存并测试' }).click()
-  await page.getByText('AI 连接成功', { exact: false }).waitFor()
-  await page.locator('.ai-suggestions button', { hasText: '检查当前项目' }).click()
-  await page.waitForFunction(() => document.body.innerText.includes('AI_E2E_OK'))
-  assert.equal(aiRequests.length >= 2, true, '应至少发送连接测试和一次对话请求')
-  assert.equal(aiRequests[0].auth, 'Bearer e2e-not-a-real-key')
-  assert.equal(aiRequests.at(-1).body.messages.at(-1).role, 'user')
-  assert.match(aiRequests.at(-1).body.messages.at(0).content, /MC Dev Studio/)
-  await screenshot('12-ai-assistant')
-  steps.push('AI 助手：使用本地 OpenAI 兼容 mock 验证 Base URL/API Key 保存、连接测试、上下文对话与凭据边界')
-
   assert.deepEqual(pageErrors, [], `页面异常：${pageErrors.join(' | ')}`)
   assert.deepEqual(consoleErrors, [], `控制台错误：${consoleErrors.join(' | ')}`)
   const report = {
@@ -289,8 +233,6 @@ try {
     resourceFolder,
     moduleZipPath,
     modFolder,
-    aiRequests: aiRequests.length,
-    modelRequests: modelRequests.length,
     consoleErrors,
     pageErrors
   }
@@ -309,5 +251,4 @@ try {
   process.exitCode = 1
 } finally {
   await app.close().catch(() => undefined)
-  await new Promise((resolveClose) => aiServer.close(() => resolveClose(undefined)))
 }

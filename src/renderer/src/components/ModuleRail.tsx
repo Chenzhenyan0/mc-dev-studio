@@ -1,4 +1,4 @@
-import { Boxes, Database, Gamepad2, LoaderCircle, Palette, Server, Sparkles } from 'lucide-react'
+import { Boxes, Database, Image as ImageIcon, LoaderCircle, Palette, Server } from 'lucide-react'
 import { useAssets } from '../assetStore'
 import { useStudio, type ModuleKind } from '../store'
 
@@ -6,8 +6,7 @@ const MODULE_META: Array<{ id: ModuleKind; label: string; icon: typeof Database;
   { id: 'datapack', label: '数据包', icon: Database, hint: '配方、命名空间与 pack.mcmeta' },
   { id: 'resourcepack', label: '资源包', icon: Palette, hint: '物品贴图与 pack.mcmeta' },
   { id: 'plugin', label: '服务端插件', icon: Server, hint: 'Paper / Spigot Gradle 工程' },
-  { id: 'mod', label: '模组', icon: Boxes, hint: 'Fabric / Forge / NeoForge / Quilt' },
-  { id: 'assistant', label: 'AI 助手', icon: Sparkles, hint: 'OpenAI 兼容模型辅助' }
+  { id: 'mod', label: '模组', icon: Boxes, hint: 'Fabric / Forge / NeoForge / Quilt' }
 ]
 
 export default function ModuleRail({ activeVersion }: { activeVersion: string }) {
@@ -41,9 +40,8 @@ export default function ModuleRail({ activeVersion }: { activeVersion: string })
           )
         })}
       </div>
-      <button type="button" className={`asset-source-btn ${status}`} onClick={() => void chooseJar(activeVersion)} title={title} aria-label="选择 Minecraft 官方客户端 jar，读取原版贴图素材">
-        {status === 'loading' ? <LoaderCircle size={16} className="spin" /> : <Gamepad2 size={16} />}
-        <span className="asset-source-label">原版</span>
+      <button type="button" className={`asset-source-btn ${status}`} onClick={() => void chooseJar(activeVersion)} title={title} aria-label="选择 Minecraft 官方客户端 jar">
+        {status === 'loading' ? <LoaderCircle size={17} className="spin" /> : <ImageIcon size={17} />}
         <span className="asset-dot" />
       </button>
     </aside>

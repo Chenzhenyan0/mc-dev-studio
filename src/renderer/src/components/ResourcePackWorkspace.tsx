@@ -4,7 +4,7 @@ import { validateDescription, validateNamespace, validateProjectName } from '../
 import type { ResourcePackIssue, ResourcePackProject, TextureOverride } from '../../../shared/modules/resourcepack'
 import { resourcePackFormatLabel } from '../../../shared/minecraft/packmeta'
 import { searchItems, type SearchItem } from '../../../shared/minecraft/items'
-import { VERSIONS, groupedVersions, packFormatLabel } from '../../../shared/minecraft/versions'
+import { VERSIONS, packFormatLabel } from '../../../shared/minecraft/versions'
 import { useAssets } from '../assetStore'
 import { useStudio } from '../store'
 import ItemGlyph from './ItemGlyph'
@@ -111,11 +111,7 @@ export default function ResourcePackWorkspace({ project, issues, onExport }: { p
           <div className="field-block">
             <label htmlFor="resource-version">目标 Java 版</label>
             <select id="resource-version" className="plain-select" value={project.version} onChange={(event) => updateProject((current) => ({ ...current, version: event.target.value }))}>
-              {groupedVersions().map((group) => (
-                <optgroup key={group.label} label={`Java ${group.label}`}>
-                  {group.versions.map((version) => <option key={version.id} value={version.id}>Java {version.id} · 资源包 {version.resourcePack.major}{version.resourcePack.minor ? `.${version.resourcePack.minor}` : ''}</option>)}
-                </optgroup>
-              ))}
+              {[...VERSIONS].reverse().map((version) => <option key={version.id} value={version.id}>Java {version.id} · 资源包 {version.resourcePack.major}{version.resourcePack.minor ? `.${version.resourcePack.minor}` : ''}</option>)}
             </select>
             <p className="field-hint">数据包格式 {packFormatLabel(VERSIONS.find((version) => version.id === project.version) ?? VERSIONS[0])} · 资源包格式 {resourcePackFormatLabel(project.version)}</p>
           </div>

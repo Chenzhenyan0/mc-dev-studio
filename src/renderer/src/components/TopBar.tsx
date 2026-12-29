@@ -9,7 +9,6 @@ interface TopBarProps {
   statusKind: 'dirty' | 'saved' | 'neutral'
   exportLabel: string
   showDataPackActions: boolean
-  showExport?: boolean
   onNew: () => void
   onOpen: () => void
   onImport: () => void
@@ -17,7 +16,7 @@ interface TopBarProps {
   onExport: () => void
 }
 
-export default function TopBar({ module, projectName, statusLabel, statusKind, exportLabel, showDataPackActions, showExport = true, onNew, onOpen, onImport, onSave, onExport }: TopBarProps) {
+export default function TopBar({ module, projectName, statusLabel, statusKind, exportLabel, showDataPackActions, onNew, onOpen, onImport, onSave, onExport }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="brand-lockup" aria-label="MC Dev Studio">
@@ -43,7 +42,7 @@ export default function TopBar({ module, projectName, statusLabel, statusKind, e
             <button type="button" className="top-btn" onClick={onSave} title="保存项目 (Ctrl+S)"><Save size={16} />保存</button>
           </>
         )}
-        {showExport && <button type="button" className="top-btn primary" onClick={onExport} title={`${exportLabel} (Ctrl+E)`} data-module={module}><Download size={16} />{exportLabel}</button>}
+        <button type="button" className="top-btn primary" onClick={onExport} title={`${exportLabel} (Ctrl+E)`} data-module={module}><Download size={16} />{exportLabel}</button>
       </nav>
       <div className="window-controls-space" aria-hidden="true" />
     </header>

@@ -1,8 +1,7 @@
 import { AlertCircle, CheckCircle2, Plus, Server, Terminal, Trash2 } from 'lucide-react'
 import { validateDescription } from '../../../shared/domain/paths'
 import type { PluginIssue, PluginPlatform, PluginProjectConfig } from '../../../shared/modules/pluginproject'
-import { pluginApiMavenCoordinate, pluginApiVersion, supportedPluginVersions } from '../../../shared/modules/pluginproject'
-import { getVersion } from '../../../shared/minecraft/versions'
+import { pluginApiMavenCoordinate, supportedPluginVersions } from '../../../shared/modules/pluginproject'
 import { useStudio } from '../store'
 
 function Errors({ issues, path }: { issues: PluginIssue[]; path: string }) {
@@ -20,9 +19,6 @@ export default function PluginWorkspace({ project, issues, onExport, onReset }: 
   const warnings = issues.filter((issue) => issue.severity === 'warning')
   const apiCoordinate = pluginApiMavenCoordinate(project.platform, project.minecraftVersion)
   const availableVersions = supportedPluginVersions(project.platform)
-  const targetProfile = getVersion(project.minecraftVersion)
-  const targetJava = targetProfile?.javaVersion ?? 21
-  const pluginApi = pluginApiVersion(project.minecraftVersion)
 
   function changePlatform(platform: PluginPlatform) {
     if (platform === project.platform) return
@@ -38,7 +34,7 @@ export default function PluginWorkspace({ project, issues, onExport, onReset }: 
           <h1>服务端插件工作台</h1>
           <p>生成可直接导入 IDE 的 Paper 或 Spigot 插件工程：Gradle 构建、plugin.yml、Java 主类和命令骨架，全部由当前表单确定。</p>
         </div>
-        <div className="module-head-chips"><span className="module-version-chip">{project.platform === 'paper' ? 'Paper API' : 'Spigot API'} · Java {targetJava}</span><button type="button" className="soft-btn" onClick={onReset}>重置为示例</button></div>
+        <div className="module-head-chips"><span className="module-version-chip">{project.platform === 'paper' ? 'Paper API' : 'Spigot API'} · Java 21</span><button type="button" className="soft-btn" onClick={onReset}>重置为示例</button></div>
       </div>
 
       <section className="panel module-settings">
@@ -55,7 +51,7 @@ export default function PluginWorkspace({ project, issues, onExport, onReset }: 
         <div className="dependency-card">
           <span className="dependency-label">构建依赖</span>
           <code>{apiCoordinate}</code>
-          <span className="dependency-note">JDK {targetJava} · plugin.yml <code>api-version: '{pluginApi}'</code></span>
+          <span className="dependency-note">JDK 21 · plugin.yml <code>api-version: '1.21'</code></span>
         </div>
       </section>
 

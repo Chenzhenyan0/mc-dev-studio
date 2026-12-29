@@ -16,7 +16,7 @@ function tempDir(prefix = 'mcstudio-test-'): string {
 }
 
 test('样例项目校验通过且 buildPack 包含 pack.mcmeta 与两个配方', () => {
-  const project = createSampleProject('1.21.11')
+  const project = createSampleProject()
   expect(validateProject(project).errors).toEqual([])
   const built = buildPack(project)
   expect([...built.files.keys()].sort()).toEqual([
@@ -30,30 +30,10 @@ test('样例项目校验通过且 buildPack 包含 pack.mcmeta 与两个配方',
   expect(recipe.type).toBe('minecraft:crafting_shaped')
 })
 
-test('1.13 导出使用旧版 recipes 目录与 pack_format 4', () => {
-  const project = createSampleProject('1.13.2')
-  project.recipes = [{
-    ...project.recipes[0],
-    slots: ['minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:apple', 'minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:gold_ingot', 'minecraft:gold_ingot'],
-    result: 'minecraft:golden_apple',
-    count: 1
-  }]
-  const built = buildPack(project)
-  expect([...built.files.keys()]).toEqual([
-    'pack.mcmeta',
-    'data/workshop/recipes/amethyst_golden_apple.json'
-  ])
-  const meta = JSON.parse(built.files.get('pack.mcmeta')!.toString('utf8'))
-  expect(meta.pack).toEqual({ description: '紫水晶与金苹果的离线示例数据包', pack_format: 4 })
-  const recipe = JSON.parse(built.files.get('data/workshop/recipes/amethyst_golden_apple.json')!.toString('utf8'))
-  expect(recipe.result).toEqual({ item: 'minecraft:golden_apple', count: 1 })
-  expect(recipe.category).toBeUndefined()
-})
-
 test('导出到含中文与空格的父目录并可重新导入', async () => {
   const parent = tempDir('mcstudio-导出-')
   try {
-    const project = createSampleProject('1.21.11')
+    const project = createSampleProject()
     const result = await writeFolderExport(parent, '我的数据包', project)
     expect(result.ok).toBe(true)
     expect(result.fileCount).toBe(3)
@@ -71,7 +51,7 @@ test('导出到含中文与空格的父目录并可重新导入', async () => {
 test('导出文件夹拒绝覆盖已存在的目标', async () => {
   const parent = tempDir('mcstudio-no-overwrite-')
   try {
-    const project = createSampleProject('1.21.11')
+    const project = createSampleProject()
     await writeFolderExport(parent, '同名数据包', project)
     await expect(writeFolderExport(parent, '同名数据包', project)).rejects.toThrow(/已存在/)
   } finally {
@@ -83,7 +63,7 @@ test('导出 ZIP 后可从 ZIP 读取并识别版本', async () => {
   const parent = tempDir('mcstudio-zip-')
   try {
     const target = join(parent, '测试 数据包.zip')
-    const project = createSampleProject('1.21.11')
+    const project = createSampleProject()
     const result = await writeZipExport(target, project)
     expect(result.fileCount).toBe(3)
     const files = await readZip(readFileSync(target))
@@ -97,7 +77,7 @@ test('导出 ZIP 后可从 ZIP 读取并识别版本', async () => {
 test('项目文件往返保存与读取', async () => {
   const parent = tempDir('mcstudio-project-')
   try {
-    const project = createSampleProject('1.21.11')
+    const project = createSampleProject()
     project.name = '测试 项目'
     const saved = await saveProjectToFile(project, join(parent, '测试.mcstudio'))
     expect(readFileSync(saved.path, 'utf8')).toBe(serializeProject(project))
@@ -172,7 +152,7 @@ test('拒绝不支持的格式号，不生成半成品项目', async () => {
 
 test('parseProjectFile 拒绝损坏 JSON 与重复配方 id', () => {
   expect(() => parseProjectFile('{bad')).toThrow(/JSON/)
-  const project = createSampleProject('1.21.11')
+  const project = createSampleProject()
   const duplicate = { ...project, recipes: [project.recipes[0], { ...project.recipes[0] }] }
   expect(() => parseProjectFile(JSON.stringify(duplicate))).toThrow(/重复的配方标识/)
 })

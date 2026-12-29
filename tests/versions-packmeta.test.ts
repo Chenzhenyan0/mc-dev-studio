@@ -9,23 +9,15 @@ import {
 import { validatePackMetaAgainstSchema } from '../src/shared/minecraft/schemas'
 import { VERSIONS, packFormatLabel, requireVersion } from '../src/shared/minecraft/versions'
 
-test('全版本档案覆盖 Java 1.13–26.4.1 共 53 个正式版，并与官方格式一致', () => {
-  expect(VERSIONS).toHaveLength(53)
-  expect(VERSIONS[0].id).toBe('1.13')
-  expect(VERSIONS.at(-1)?.id).toBe('26.4.1')
-  const expected = {
-    '1.13': [4, 0], '1.14.4': [4, 0], '1.15': [5, 0], '1.16.5': [6, 0],
-    '1.17': [7, 0], '1.18.2': [9, 0], '1.20.4': [26, 0], '1.20.5': [41, 0],
-    '1.21.1': [48, 0], '1.21.4': [61, 0], '1.21.11': [94, 1], '26.2': [107, 1], '26.4.1': [129, 0]
-  } as const
-  for (const [id, pack] of Object.entries(expected)) {
-    const profile = requireVersion(id)
-    expect([profile.pack.major, profile.pack.minor], id).toEqual([...pack])
-  }
+test('12 个正式版的数据包格式号与官方客户端 version.json 一致', () => {
+  expect(VERSIONS.map((item) => [item.id, item.pack.major, item.pack.minor])).toEqual([
+    ['1.21', 48, 0], ['1.21.1', 48, 0], ['1.21.2', 57, 0], ['1.21.3', 57, 0],
+    ['1.21.4', 61, 0], ['1.21.5', 71, 0], ['1.21.6', 80, 0], ['1.21.7', 81, 0],
+    ['1.21.8', 81, 0], ['1.21.9', 88, 0], ['1.21.10', 88, 0], ['1.21.11', 94, 1]
+  ])
   expect(packFormatLabel(requireVersion('1.21.1'))).toBe('48')
   expect(packFormatLabel(requireVersion('1.21.9'))).toBe('88.0')
   expect(packFormatLabel(requireVersion('1.21.11'))).toBe('94.1')
-  expect(packFormatLabel(requireVersion('26.4.1'))).toBe('129.0')
 })
 
 test('旧版本 pack.mcmeta 写 pack_format 整数', () => {

@@ -33,7 +33,7 @@ test('Spigot 平台生成 Spigot 依赖坐标', () => {
   expect(pluginApiMavenCoordinate('spigot', '1.21.1')).toContain('spigot-api')
   const files = buildPluginProjectFiles(config)
   expect(fileMap(files).get('build.gradle')!.text).toContain('spigot-api:1.21.1-R0.1-SNAPSHOT')
-  expect(supportedPluginVersions('spigot')).toHaveLength(45)
+  expect(supportedPluginVersions('spigot')).toHaveLength(12)
   expect(supportedPluginVersions('paper')).not.toContain('1.21.2')
 })
 

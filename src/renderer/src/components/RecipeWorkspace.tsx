@@ -24,8 +24,7 @@ import {
   slotPosition
 } from '../../../shared/domain/recipe'
 import type { ProjectIssue, RecipeCategory, RecipeDraft, RecipeKind } from '../../../shared/domain/types'
-import { validateNamespace } from '../../../shared/domain/paths'
-import { recipePathForVersion } from '../../../shared/domain/recipe'
+import { recipePath, validateNamespace } from '../../../shared/domain/paths'
 import { countItemsForVersion, getItemInfo, parseItemId, searchItems, type SearchItem } from '../../../shared/minecraft/items'
 import { packFormatLabelOf, requireVersion } from '../../../shared/minecraft/versions'
 import ItemGlyph from './ItemGlyph'
@@ -92,7 +91,7 @@ export default function RecipeWorkspace({
   const recipeWarnings = issues.filter((issue) => issue.severity === 'warning').length
   const nsOptions = namespaces.includes(recipe.namespace) || validateNamespace(recipe.namespace) ? namespaces : [...namespaces, recipe.namespace]
   const validPathParts = !validateNamespace(recipe.namespace) && recipe.name && !recipe.name.startsWith('/') && !recipe.name.endsWith('/')
-  const outputPath = validPathParts ? recipePathForVersion(recipe, version) : '修正命名空间与配方名后显示保存位置'
+  const outputPath = validPathParts ? recipePath(recipe.namespace, recipe.name) : '修正命名空间与配方名后显示保存位置'
 
   function assign(rawId: string) {
     const parsed = parseItemId(rawId)
@@ -214,7 +213,7 @@ export default function RecipeWorkspace({
               <span className="label-tip">可含子目录，例如 <code>tools/spare_pickaxe</code></span>
             </div>
             <div className="joined-input suffix">
-              <span className="joined-prefix">{profile.recipeDir}/</span>
+              <span className="joined-prefix">recipe/</span>
               <input id="recipe-name" value={recipe.name} onChange={(event) => onUpdate({ name: event.target.value })} placeholder="my_first_recipe" spellCheck={false} autoComplete="off" aria-invalid={issues.some((issue) => issue.path === 'recipe.name' && issue.severity === 'error')} />
               <span className="joined-suffix">.json</span>
             </div>

@@ -76,7 +76,7 @@ export default function ImportModal({ open, onClose, onImport }: ImportModalProp
       </div>
 
       <div className="modal-foot plain">
-        <span className="modal-foot-note">当前支持 Java 1.13–26.4.1 的正式版数据包格式</span>
+        <span className="modal-foot-note">当前支持 Java 1.21–1.21.11 的正式版数据包格式</span>
         <button type="button" className="btn btn-ghost" onClick={onClose} disabled={Boolean(busy)}>取消</button>
       </div>
     </Modal>

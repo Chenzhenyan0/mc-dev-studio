@@ -1,4 +1,4 @@
-import { createId, validateGroup, validateNamespace, validateRecipeName } from './paths'
+import { createId, recipePath, validateGroup, validateNamespace, validateRecipeName } from './paths'
 import type {
   CompileResult,
   RecipeCategory,
@@ -10,11 +10,6 @@ import { getItemInfo, parseItemId } from '../minecraft/items'
 import { getVersion } from '../minecraft/versions'
 
 export const SLOT_COUNT = 9
-
-export function recipePathForVersion(recipe: Pick<RecipeDraft, 'namespace' | 'name'>, version: string): string {
-  const directory = getVersion(version)?.recipeDir ?? 'recipe'
-  return `data/${recipe.namespace}/${directory}/${recipe.name}.json`
-}
 export const CATEGORIES: Array<{ value: RecipeCategory; label: string; description: string }> = [
   { value: 'misc', label: '杂项', description: '材料、工具、红石元件等未单列的配方' },
   { value: 'building', label: '建筑', description: '木板、楼梯、门等建筑方块' },
@@ -51,7 +46,7 @@ export function compileRecipe(recipe: RecipeDraft, version: string): CompileResu
   const issues: RecipeIssue[] = []
   const profile = getVersion(version)
   if (!profile) {
-    pushIssue(issues, 'error', 'unsupported-version', 'version', `不支持的游戏版本“${version}”，请选择 Java 版 1.13–26.4.1 中的一个正式版。`)
+    pushIssue(issues, 'error', 'unsupported-version', 'version', `不支持的游戏版本“${version}”，请选择 Java 版 1.21–1.21.11 中的一个正式版。`)
   }
 
   const namespaceError = validateNamespace(recipe.namespace)
@@ -63,7 +58,7 @@ export function compileRecipe(recipe: RecipeDraft, version: string): CompileResu
   const groupError = validateGroup(recipe.group ?? '')
   if (groupError) pushIssue(issues, 'error', 'group', 'group', groupError)
 
-  if (profile?.supportsCategory && !CATEGORIES.some((item) => item.value === recipe.category)) {
+  if (!CATEGORIES.some((item) => item.value === recipe.category)) {
     pushIssue(issues, 'error', 'category', 'category', '请选择有效的配方书分类：建筑、红石、装备或杂项。')
   }
   if (typeof recipe.showNotification !== 'boolean') {
@@ -154,19 +149,17 @@ export function compileRecipe(recipe: RecipeDraft, version: string): CompileResu
   const warnings = issues.filter((issue) => issue.severity === 'warning')
   if (errors.length > 0 || !profile) return { json: null, issues, errors, warnings }
 
+  const category = recipe.category
   const group = (recipe.group ?? '').trim()
   const common: Record<string, unknown> = {
-    type: recipe.kind === 'shaped' ? 'minecraft:crafting_shaped' : 'minecraft:crafting_shapeless'
+    type: recipe.kind === 'shaped' ? 'minecraft:crafting_shaped' : 'minecraft:crafting_shapeless',
+    category
   }
-  if (profile.supportsCategory) common.category = recipe.category
   if (group) common.group = group
-  if (profile.supportsShowNotification && recipe.showNotification === false) common.show_notification = false
+  if (recipe.showNotification === false) common.show_notification = false
 
   const ingredientValue = (id: string) => (profile.ingredientStyle === 'object-v1' ? { item: id } : id)
-  const result = profile.resultStyle === 'item-v1'
-    ? { item: resultId, count: recipe.count }
-    : { id: resultId, count: recipe.count }
-  // Result styles are version-specific: <=1.20.4 uses `item`, >=1.20.5 uses `id`.
+  const result = { id: resultId, count: recipe.count }
 
   let json: Record<string, unknown>
   if (recipe.kind === 'shaped') {
@@ -242,15 +235,12 @@ function parseCategory(value: unknown): RecipeCategory {
   return value === 'building' || value === 'redstone' || value === 'equipment' || value === 'misc' ? value : 'misc'
 }
 
-export function parseRecipeJson(namespace: string, name: string, value: unknown, version: string): ParseRecipeResult {
+export function parseRecipeJson(namespace: string, name: string, value: unknown): ParseRecipeResult {
   const nsError = validateNamespace(namespace)
   if (nsError) return { ok: false, reason: '命名空间不符合命名规则' }
   const nameError = validateRecipeName(name)
   if (nameError) return { ok: false, reason: '配方路径不符合命名规则' }
-  const profile = getVersion(version)
-  if (!profile) return { ok: false, reason: '未知的游戏版本' }
   if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, reason: 'JSON 根节点不是对象' }
-  // Legacy packs may use the old `item` result key; the profile decides generated output, not parse tolerance.
   const obj = value as Record<string, unknown>
   const type = obj.type
   const kind: RecipeKind | null =
@@ -262,9 +252,8 @@ export function parseRecipeJson(namespace: string, name: string, value: unknown,
   const result = obj.result
   if (!result || typeof result !== 'object' || Array.isArray(result)) return { ok: false, reason: '结果结构无法由当前表单表示' }
   const resultObj = result as Record<string, unknown>
-  const resultId = typeof resultObj.id === 'string' ? resultObj.id : typeof resultObj.item === 'string' ? resultObj.item : null
-  if (!resultId) return { ok: false, reason: '结果缺少 id/item 字段，已原样保留' }
-  const parsedResult = parseItemId(resultId)
+  if (typeof resultObj.id !== 'string') return { ok: false, reason: '结果缺少 id 字段（可能是旧版本写法），已原样保留' }
+  const parsedResult = parseItemId(resultObj.id)
   if (!parsedResult.ok) return { ok: false, reason: '结果物品 ID 不符合格式' }
   if (parsedResult.id === 'minecraft:air') return { ok: false, reason: '结果物品是空气' }
   const count = resultObj.count === undefined ? 1 : resultObj.count
@@ -278,9 +267,9 @@ export function parseRecipeJson(namespace: string, name: string, value: unknown,
     result: parsedResult.id,
     count,
     group: typeof obj.group === 'string' ? obj.group : '',
-    category: profile.supportsCategory ? parseCategory(obj.category) : 'misc' as RecipeCategory,
-    showNotification: profile.supportsShowNotification ? obj.show_notification !== false : true,
-    sourcePath: recipePathForVersion({ namespace, name }, version)
+    category: parseCategory(obj.category),
+    showNotification: obj.show_notification !== false,
+    sourcePath: recipePath(namespace, name)
   }
   const slots = Array<string>(SLOT_COUNT).fill('')
 

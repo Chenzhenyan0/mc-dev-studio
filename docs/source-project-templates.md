@@ -2,7 +2,7 @@
 
 - 核验日期：2026-12-29（Asia/Shanghai）
 - 目的：确保生成器里的加载器版本、元数据文件名和构建插件不是凭记忆编造。
-- 适用范围：v0.3.0 的 Paper/Spigot 插件工作台，以及 Fabric / Forge / NeoForge / Quilt 模组工程工作台。
+- 适用范围：v0.2.0 的 Paper/Spigot 插件工作台，以及 Fabric / Forge / NeoForge / Quilt 模组工程工作台。
 
 ## 1. 版本钉选
 
@@ -15,8 +15,8 @@
 | NeoForge 1.21.1 | NeoForge `21.1.269`、ModDevGradle `2.0.152`、Parchment `2024.11.17`、Gradle `9.2.1` | `NeoForgeMDKs/MDK-1.21.1-ModDevGradle` 官方镜像 |
 | NeoForge 1.21.11 | NeoForge `21.11.48`、ModDevGradle `2.0.152`、Parchment `2025.12.20`、Gradle `9.2.1` | `NeoForgeMDKs/MDK-1.21.11-ModDevGradle` 官方镜像 |
 | Quilt 1.21.1 / 1.21.11 | Quilt Loader `0.20.0-beta.9`、Quilt Loom `1.15.1` | Quilt Meta `v3/versions/loader/<mc>` 与 Quilt Loom Maven 元数据 |
-| Paper 1.17–1.21.11 | `io.papermc.paper:paper-api:<mc>-R0.1-SNAPSHOT` | PaperMC Maven `maven-metadata.xml`；1.21.2 没有该坐标，界面在 Paper 模式下隐藏该版本；26.x 的构建版本形态不同，未纳入本轮插件生成器 |
-| Spigot 1.13–1.21.11 | `org.spigotmc:spigot-api:<mc>-R0.1-SNAPSHOT` | Spigot snapshots Maven；1.13–1.21.11 的 metadata 已逐个访问验证，1.21.2 在 Paper 模式下被隐藏 |
+| Paper 1.21–1.21.11 | `io.papermc.paper:paper-api:<mc>-R0.1-SNAPSHOT` | PaperMC Maven `maven-metadata.xml`；逐个核验时 1.21.2 没有该坐标，界面在 Paper 模式下会隐藏该版本 |
+| Spigot 1.21–1.21.11 | `org.spigotmc:spigot-api:<mc>-R0.1-SNAPSHOT` | Spigot snapshots Maven；12 个 1.21.x metadata 均已访问验证 |
 | Quilt Loom | `1.15.1` | `maven.quiltmc.org` 的 `org.quiltmc:loom` Maven metadata |
 | Gradle wrapper 说明 | 生成器不内置 wrapper | 用户需安装对应 Gradle；每条 README 已写明版本 |
 

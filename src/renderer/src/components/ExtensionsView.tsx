@@ -1,4 +1,4 @@
-import { ArrowRight, Boxes, CheckCircle2, Code2, Hammer, Layers3, Lock, Palette, Puzzle, Sparkles } from 'lucide-react'
+import { ArrowRight, Boxes, CheckCircle2, Code2, Hammer, Layers3, Lock, Palette, Puzzle } from 'lucide-react'
 import { EXTENSION_KIND_LABEL, EXTENSIONS, type ExtensionKind, type StudioExtension } from '../../../shared/extensions/registry'
 import { useStudio, type ModuleKind } from '../store'
 
@@ -6,8 +6,7 @@ const KIND_ICON: Record<ExtensionKind, typeof Boxes> = {
   'data-pack': Boxes,
   'resource-pack': Palette,
   'server-plugin': Hammer,
-  mod: Boxes,
-  assistant: Sparkles
+  mod: Boxes
 }
 
 const EXTENSION_ICON: Record<string, typeof Boxes> = {
@@ -17,8 +16,7 @@ const EXTENSION_ICON: Record<string, typeof Boxes> = {
   'data-pack.function': Code2,
   'resource-pack.editor': Palette,
   'server-plugin.paper-scaffold': Hammer,
-  'mod.multiloader': Boxes,
-  'ai.assistant': Sparkles
+  'mod.multiloader': Boxes
 }
 
 function ExtensionCard({ item }: { item: StudioExtension }) {
@@ -47,7 +45,7 @@ function ExtensionCard({ item }: { item: StudioExtension }) {
         <div className="ext-arch-note">已实现 Paper / Spigot 工程的 Gradle 构建脚本、<code>plugin.yml</code> 与 Java 主类生成；实际服务器加载仍需在目标 JDK/服务端验证。</div>
       )}
       {active && item.entry && item.entry !== 'recipes' && (
-        <button type="button" className="btn btn-ghost btn-small ext-open" onClick={() => setModule(item.entry as ModuleKind)}>打开{item.kind === 'mod' ? '模组' : item.kind === 'resource-pack' ? '资源包' : item.kind === 'assistant' ? 'AI' : '插件'}工作台<ArrowRight size={14} /></button>
+        <button type="button" className="btn btn-ghost btn-small ext-open" onClick={() => setModule(item.entry as ModuleKind)}>打开{item.kind === 'mod' ? '模组' : item.kind === 'resource-pack' ? '资源包' : '插件'}工作台<ArrowRight size={14} /></button>
       )}
     </article>
   )
@@ -63,7 +61,7 @@ export default function ExtensionsView() {
       <div className="view-head">
         <span className="section-kicker">ARCHITECTURE · MODULES</span>
         <h1>扩展工坊</h1>
-        <p>MC Dev Studio 按“内容域 + 独立模块”组织。数据包、资源包、服务端插件、四加载器模组工程与 AI 开发助手都已接入同一个应用；尚未实现的编辑器仍明确标注为规划中。</p>
+        <p>MC Dev Studio 按“内容域 + 独立模块”组织。数据包、资源包、服务端插件与四加载器模组工程都已接入同一个应用；尚未实现的编辑器仍明确标注为规划中。</p>
       </div>
 
       <div className="ext-summary-strip">
@@ -71,7 +69,7 @@ export default function ExtensionsView() {
         <i />
         <div><strong>{planned.length}</strong><span>个模块已预留边界</span></div>
         <i />
-        <div><strong>5</strong><span>个模块入口，含 AI 助手</span></div>
+        <div><strong>4</strong><span>个内容域：数据包 / 资源包 / 服务端插件 / 模组</span></div>
       </div>
 
       <section className="ext-section">

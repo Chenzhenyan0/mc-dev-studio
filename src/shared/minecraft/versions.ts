@@ -4,19 +4,11 @@ export interface VersionProfile {
   id: string
   releasedAt: string
   dataVersion: number
-  javaVersion: number
   pack: { major: number; minor: number }
   resourcePack: { major: number; minor: number }
   packMetaStyle: 'pack_format' | 'range'
   ingredientStyle: 'object-v1' | 'string-v1'
-  resultStyle: 'item-v1' | 'id-v1'
-  recipeDir: 'recipes' | 'recipe'
-  supportsCategory: boolean
-  supportsShowNotification: boolean
-  itemDefinitionStyle: 'models-v1' | 'items-v1'
   oldIndex: number
-  jarSha1?: string
-  packSource?: 'official-client' | 'mcmeta-summary' | 'pinned-wiki'
 }
 
 interface VersionHub {
@@ -67,30 +59,4 @@ export function tupleKey(major: number, minor = 0): number {
 
 export function profileVersionTuple(profile: VersionProfile): [number, number] {
   return [profile.pack.major, profile.pack.minor]
-}
-
-export function sameMajorMinor(id: string): string {
-  const profile = getVersion(id)
-  if (!profile) return id
-  const parts = profile.id.split('.')
-  return `${parts[0]}.${parts[1]}`
-}
-
-export function groupedVersions(reverse = true): Array<{ label: string; versions: VersionProfile[] }> {
-  const groups = new Map<string, VersionProfile[]>()
-  for (const profile of VERSIONS) {
-    const key = profile.id.startsWith('26.') ? '26.x' : profile.id.split('.').slice(0, 2).join('.')
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key)!.push(profile)
-  }
-  const result = [...groups.entries()].map(([label, versions]) => ({ label, versions: [...versions].sort((a, b) => b.releasedAt.localeCompare(a.releasedAt)) }))
-  if (reverse) result.sort((a, b) => compareGroupLabels(b.label, a.label))
-  else result.sort((a, b) => compareGroupLabels(a.label, b.label))
-  return result
-}
-
-function compareGroupLabels(a: string, b: string): number {
-  const pa = a === '26.x' ? [26, 0, 0] : a.split('.').map(Number)
-  const pb = b === '26.x' ? [26, 0, 0] : b.split('.').map(Number)
-  return (pa[0] || 0) - (pb[0] || 0) || (pa[1] || 0) - (pb[1] || 0)
 }

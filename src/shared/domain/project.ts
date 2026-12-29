@@ -2,21 +2,22 @@ import {
   RESERVED_WINDOWS_NAME,
   createId,
   isSafeRelativePath,
+  recipePath,
   validateDescription,
   validateNamespace,
   validateProjectName
 } from './paths'
-import { compileRecipe, recipePathForVersion } from './recipe'
+import { compileRecipe } from './recipe'
 import type { Project, ProjectIssue, ProjectValidation, RecipeDraft, RecipeKind } from './types'
 import { DEFAULT_VERSION, getVersion } from '../minecraft/versions'
 
-export function createSampleProject(version = DEFAULT_VERSION): Project {
+export function createSampleProject(): Project {
   return {
     format: 'mc-dev-studio-project',
     schemaVersion: 1,
     name: '紫晶工坊',
     description: '紫水晶与金苹果的离线示例数据包',
-    version,
+    version: DEFAULT_VERSION,
     namespaces: ['workshop'],
     recipes: [
       {
@@ -51,13 +52,13 @@ export function createSampleProject(version = DEFAULT_VERSION): Project {
   }
 }
 
-export function createEmptyProject(version = DEFAULT_VERSION): Project {
+export function createEmptyProject(): Project {
   return {
     format: 'mc-dev-studio-project',
     schemaVersion: 1,
     name: '我的数据包',
     description: '我的 Java 版数据包',
-    version,
+    version: DEFAULT_VERSION,
     namespaces: ['custom'],
     recipes: []
   }
@@ -117,7 +118,7 @@ export function validateProject(project: Project): ProjectValidation {
     issues.push({ severity, code, path, message, recipeId })
   }
   const profile = getVersion(project.version)
-  if (!profile) add('error', 'version', 'version', `不支持的游戏版本“${project.version}”，请选择 Java 版 1.13–26.4.1 中的一个正式版。`)
+  if (!profile) add('error', 'version', 'version', `不支持的游戏版本“${project.version}”，请选择 Java 版 1.21–1.21.11 中的一个正式版。`)
   const nameError = validateProjectName(project.name)
   if (nameError) add('error', 'project-name', 'name', nameError)
   const descError = validateDescription(project.description)
@@ -174,7 +175,7 @@ export function validateProject(project: Project): ProjectValidation {
     recipeIssues[recipe.id] = local
     issues.push(...local)
     if (!validateNamespace(recipe.namespace) && !recipe.name.startsWith('/') && !recipe.name.endsWith('/')) {
-      const path = recipePathForVersion(recipe, project.version)
+      const path = recipePath(recipe.namespace, recipe.name)
       if (!pathOwners.has(path)) pathOwners.set(path, [])
       pathOwners.get(path)!.push(recipe.id)
       if (preserved.has(path)) {

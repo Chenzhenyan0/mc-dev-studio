@@ -1,7 +1,6 @@
 import { AlertCircle, Boxes, CalendarDays, FileJson2, Info, Layers3, Package, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { validateDescription, validateProjectName } from '../../../shared/domain/paths'
-import { VERSIONS, VERSION_SOURCE, groupedVersions, packFormatLabel, requireVersion, type VersionProfile } from '../../../shared/minecraft/versions'
+import { VERSIONS, VERSION_SOURCE, packFormatLabel, requireVersion, type VersionProfile } from '../../../shared/minecraft/versions'
 import { useStudio } from '../store'
 import { packMetaFormatText } from '../../../shared/minecraft/packmeta'
 
@@ -45,13 +44,6 @@ export default function SettingsView({ errorsByPath }: { errorsByPath: Record<st
   const nameError = validateProjectName(project.name) ?? errorsByPath.name?.[0]
   const descError = validateDescription(project.description) ?? errorsByPath.description?.[0]
   const versionErrors = errorsByPath.version ?? []
-  const [appVersion, setAppVersion] = useState<string | null>(null)
-
-  useEffect(() => {
-    void window.studio.appInfo().then((result) => {
-      if (result.ok) setAppVersion(result.version)
-    }).catch(() => undefined)
-  }, [])
 
   function changeVersion(version: string) {
     updateProject((current) => ({ ...current, version }))
@@ -108,10 +100,8 @@ export default function SettingsView({ errorsByPath }: { errorsByPath: Record<st
           <label htmlFor="version-select">目标版本</label>
           <div className="select-wrap">
             <select id="version-select" value={project.version} onChange={(event) => changeVersion(event.target.value)}>
-              {groupedVersions().map((group) => (
-                <optgroup key={group.label} label={`Java ${group.label}`}>
-                  {group.versions.map((item) => <option key={item.id} value={item.id}>Java {item.id} · 数据包格式 {packFormatLabel(item)}</option>)}
-                </optgroup>
+              {[...VERSIONS].reverse().map((item) => (
+                <option key={item.id} value={item.id}>Java {item.id} · 数据包格式 {packFormatLabel(item)}</option>
               ))}
             </select>
           </div>
@@ -147,23 +137,9 @@ export default function SettingsView({ errorsByPath }: { errorsByPath: Record<st
         </section>
       )}
 
-      <section className="panel settings-panel about-panel">
-        <div className="settings-section-head">
-          <span className="step-number">{project.imported ? 4 : 3}</span>
-          <div><h2>关于</h2><p>软件版本、开发者与发布信息。</p></div>
-        </div>
-        <dl className="import-facts">
-          <div><dt>软件</dt><dd>MC Dev Studio · Minecraft Java 版一体化开发工坊</dd></div>
-          <div><dt>版本</dt><dd>{appVersion ? `v${appVersion}` : '读取中…'}</dd></div>
-          <div><dt>开发者</dt><dd>陈真研（Chen_Zhenyan）</dd></div>
-          <div><dt>版权</dt><dd>Copyright © 2026 Chen_Zhenyan (陈真研)</dd></div>
-          <div><dt>代码签名</dt><dd>本地自签名证书；公钥证书随安装包提供</dd></div>
-        </dl>
-      </section>
-
       <div className="info-strip">
         <Info size={17} />
-        <p><strong>版本来源：</strong>离线档案核对自 Mojang 官方客户端 <code>version.json</code>（{VERSION_SOURCE.verifiedAt}）。支持 Java 1.13–26.4.1 共 {VERSIONS.length} 个正式版；快照、测试版与模组加载器的自定义格式不在当前版本范围内。</p>
+        <p><strong>版本来源：</strong>离线档案核对自 Mojang 官方客户端 <code>version.json</code>（{VERSION_SOURCE.verifiedAt}）。支持 Java 1.21–1.21.11 共 {VERSIONS.length} 个正式版；快照、测试版与模组加载器的自定义格式不在首版范围内。</p>
       </div>
     </div>
   )
