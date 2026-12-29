@@ -43,6 +43,27 @@ test('AI 服务 HTTP 错误会把服务端信息转成中文可读错误', async
   await expect(requestAiCompletion({ baseUrl: 'https://api.example.com/v1', apiKey: 'bad', model: 'x' }, [{ role: 'user', content: 'hi' }], fakeFetch)).rejects.toThrow(/401|invalid key/)
 })
 
+test('AI 429 容量限制会按 Retry-After 自动重试并成功', async () => {
+  let attempts = 0
+  const fakeFetch = (async () => {
+    attempts += 1
+    if (attempts < 3) {
+      return new Response(JSON.stringify({ error: { message: 'provider capacity is exhausted' } }), {
+        status: 429,
+        headers: { 'content-type': 'application/json', 'retry-after': '0' }
+      })
+    }
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    })
+  }) as typeof fetch
+  const result = await requestAiCompletion({ baseUrl: 'https://api.example.com/v1', apiKey: throwawayKey, model: 'mock-model' }, [{ role: 'user', content: 'hi' }], fakeFetch, 1000, 2)
+  expect(attempts).toBe(3)
+  expect(result.reply).toBe('OK')
+})
+
+
 test('AI 配置使用注入的加密适配器保存，不回显明文', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'mcstudio-ai-'))
   try {

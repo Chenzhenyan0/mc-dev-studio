@@ -1,4 +1,4 @@
-# 0.3.0 构建与验收记录
+# 0.3.1 构建与验收记录
 
 - 验收日期：2026-12-29（Asia/Shanghai）
 - 工作区：`C:\mc\开发3`
@@ -6,19 +6,19 @@
 - Node.js：v24.19.0
 - npm：11.17.0
 - Electron：45.8.2
-- 软件版本：`0.3.0`（增量修订）
-- 本轮新增：数据包/资源包/插件版本档案扩展到 Java 1.13–26.4.1 全部 53 个正式版；修复旧版本配方目录、结果结构和插件版本可用性分支；AI 助手支持按 Base URL 自动获取模型列表；开发者署名统一为陈真研（Chen_Zhenyan）；左下角素材入口改为游戏手柄图标并标注“原版”；改用本地自签名证书重新签发安装包。
+- 软件版本：`0.3.1`（增量修订）
+- 本轮新增：采用 Lucian UX/UI Prompt 的 #001/#039/#040/#429/#433/#435 元素优化界面；修复 AI 请求对 429/500/502/503/504 的自动重试与容量提示；数据包/资源包/插件版本档案扩展到 Java 1.13–26.4.1 全部 53 个正式版；修复旧版本配方目录、结果结构和插件版本可用性分支；AI 助手支持按 Base URL 自动获取模型列表；开发者署名统一为陈真研（Chen_Zhenyan）；左下角素材入口改为游戏手柄图标并标注“原版”；改用本地自签名证书重新签发安装包。
 
 ## 1. 最终交付物
 
 | 类型 | 文件 | 大小（字节） | SHA-256 |
 |---|---|---:|---|
-| NSIS 安装包 | `release/MC Dev Studio Setup 0.3.0.exe` | 125,924,720 | `1F0871730371A9DBEEE7DFA3221380B75616D5EA82E6011B6E3925A3A83AC51E` |
-| 便携版 ZIP | `release/MC Dev Studio-0.3.0-win.zip` | 159,913,503 | `6B89DE268A0C130D5E4EB0A19EA0748963198752254333487EAE36745B82AF0E` |
-| 未打包 exe | `release/win-unpacked/MC Dev Studio.exe` | 250,937,808 | `6FD1871CF5F19118BBF5C172495CDCF1F42E39A5901F9C39DDA51D2D9F47966D` |
-| 自签名公钥证书 | `release/MC Dev Studio - Chen_Zhenyan.cer` | 842 | `432F8A1DB195D8236223EE9C3B5F3FB124F860EF070C3E412BDA424C1A902E0B` |
+| NSIS 安装包 | `release/MC Dev Studio Setup 0.3.1.exe` | 125,928,968 | `23053B2BDC2A28B288DE626D51E81BA0DAD4E02A9FAAEEF559985119A040D59F` |
+| 便携版 ZIP | `release/MC Dev Studio-0.3.1-win.zip` | 159,918,231 | `E2F333B3AAEE07862C63775C78C062D87D64F1E8E6618DF8D3F5BEC4D72142BE` |
+| 未打包 exe | `release/win-unpacked/MC Dev Studio.exe` | 250,937,808 | `0701DD79D8939734EE3FE3C6C28E4758E8C2822AE8EB36546BD6C7A0CEF30385` |
+| 自签名公钥证书 | `release/MC Dev Studio - Chen_Zhenyan.cer` | 842 | `61B55C8F5B6B2FA5EC2E3306CB3BA4FB6E4466B7B00CD02B33B667A8E0B0DBE9` |
 
-另交付 `release/MC Dev Studio-0.3.0-source.zip`（不含 `node_modules`、`out`、`release`、`.cache`、`.memsearch`），其 SHA-256 由包外 `release/SHA256SUMS.txt` 统一记录并复验。
+另交付 `release/MC Dev Studio-0.3.1-source.zip`（不含 `node_modules`、`out`、`release`、`.cache`、`.memsearch`），其 SHA-256 由包外 `release/SHA256SUMS.txt` 统一记录并复验。
 
 ## 2. 自动检查
 
@@ -36,8 +36,8 @@ PASS，0 errors。
 ```text
 > npm test
 Test Files  10 passed (10)
-Tests       84 passed (84)
-Duration    4.64s
+Tests       85 passed (85)
+Duration    1.68s
 ```
 
 新增覆盖：
@@ -64,13 +64,13 @@ Verified at 2026-12-29T03:25:25.405Z
 
 ```text
 > npm run build
-out/main/index.js                 1,214.12 kB
+out/main/index.js                 1,215.03 kB
 out/preload/index.js                2.37 kB
-out/renderer/assets/index-Dx-aruPF.css    96.30 kB
-out/renderer/assets/index-c4-PIbyo.js  1,861.24 kB
+out/renderer/assets/index-BvsVWecx.css    109.69 kB
+out/renderer/assets/index-CQYO783C.js  1,868.58 kB
 ```
 
-PASS。最终 `app.asar` 中 `out/renderer/assets/index-c4-PIbyo.js` 与构建目录逐字节比对 SHA-256 一致（`6910342E744F10837D2ABE9B4F39D1DD5E4906A8B7682DD882FFCB4602DD7ECF`）。
+PASS。最终 `app.asar` 中 `out/renderer/assets/index-CQYO783C.js` 与构建目录逐字节比对 SHA-256 一致（`1B61A9E6762A757FC510B446B0255AD4A19BE07534244DB1C3D8DE2D79DF189C`）。
 
 ## 3. 真实 Electron 窗口 E2E
 
@@ -83,16 +83,16 @@ PASS。最终 `app.asar` 中 `out/renderer/assets/index-c4-PIbyo.js` 与构建�
 5. 资源包：读取原版钻石剑贴图、替换 PNG，导出资源格式 75（1.21.11）。
 6. 服务端插件：生成 Paper Gradle 工程并导出 ZIP，回读 plugin.yml、主类和命令。
 7. 模组：显示 Fabric/Forge/NeoForge/Quilt 四加载器并导出 Forge 工程文件夹。
-8. AI 助手：使用本地 OpenAI 兼容 mock 完成保存 Base URL/模型/Key、获取模型列表（`GET /v1/models`）、连接测试、上下文对话；验证请求携带 `Bearer`，渲染进程不获得明文 Key。
+8. AI 助手：使用本地 OpenAI 兼容 mock 完成保存 Base URL/模型/Key、获取模型列表与模型选择面板（`GET /v1/models`）、连接测试、上下文对话；验证请求携带 `Bearer`，渲染进程不获得明文 Key。
 
 结果：PASS。`pageErrors = []`，`consoleErrors = []`；AI 对话请求 2 次，模型列表请求 2 次。原始报告和导出件：
 
-- [E2E 报告](evidence/e2e-v0.3-portable-report.json)
-- [测试项目](evidence/e2e-v0.3-project.mcstudio)
-- [数据包导出样例](evidence/e2e-v0.3-datapack-export.zip)
-- [资源包导出样例](evidence/e2e-v0.3-resourcepack.zip)
-- [插件工程样例](evidence/e2e-v0.3-plugin.zip)
-- [模组工程样例](evidence/e2e-v0.3-mod.zip)
+- [E2E 报告](evidence/e2e-v0.3.1-portable-report.json)
+- [测试项目](evidence/e2e-v0.3.1-project.mcstudio)
+- [数据包导出样例](evidence/e2e-v0.3.1-datapack-export.zip)
+- [资源包导出样例](evidence/e2e-v0.3.1-resourcepack.zip)
+- [插件工程样例](evidence/e2e-v0.3.1-plugin.zip)
+- [模组工程样例](evidence/e2e-v0.3.1-mod.zip)
 
 截图：
 
@@ -104,6 +104,7 @@ PASS。最终 `app.asar` 中 `out/renderer/assets/index-c4-PIbyo.js` 与构建�
 - [服务端插件生成器](screenshots/plugin.png)
 - [四加载器模组生成器](screenshots/mod-forge.png)
 - [AI 辅助开发（含获取模型列表）](screenshots/ai-assistant.png)
+- [模型选择面板（Lucian #429）](screenshots/model-picker.png)
 
 ## 4. Windows 安装与启动
 
@@ -113,8 +114,8 @@ PASS。最终 `app.asar` 中 `out/renderer/assets/index-c4-PIbyo.js` 与构建�
 
 ### 4.2 便携版
 
-- 解压 `release/MC Dev Studio-0.3.0-win.zip` 到 `.cache/final-portable-v03b`。
-- EXE 版本：`FileVersion 0.3.0`、`ProductVersion 0.3.0.0`。
+- 解压 `release/MC Dev Studio-0.3.1-win.zip` 到 `.cache/final-portable-v031`。
+- EXE 版本：`FileVersion 0.3.1`、`ProductVersion 0.3.1.0`。
 - 在便携版 EXE 上完整跑通八步 E2E：PASS；物品图标缺失 0，页面/控制台错误为空。
 
 ### 4.3 NSIS 安装包
@@ -122,14 +123,14 @@ PASS。最终 `app.asar` 中 `out/renderer/assets/index-c4-PIbyo.js` 与构建�
 静默安装到隔离目录：
 
 ```powershell
-Start-Process -FilePath 'release\MC Dev Studio Setup 0.3.0.exe' `
-  -ArgumentList '/S','/D=C:\mc\开发3\.cache\final-install-v03b' -Wait
+Start-Process -FilePath 'release\MC Dev Studio Setup 0.3.1.exe' `
+  -ArgumentList '/S','/D=C:\mc\开发3\.cache\final-install-v031' -Wait
 ```
 
 结果：
 
 - 安装器退出码 `0`；
-- 安装版版本资源：`FileVersion 0.3.0`、`ProductVersion 0.3.0.0`、`CompanyName Chen_Zhenyan`、`LegalCopyright Copyright © 2026 Chen_Zhenyan (陈真研)`；
+- 安装版版本资源：`FileVersion 0.3.1`、`ProductVersion 0.3.1.0`、`CompanyName Chen_Zhenyan`、`LegalCopyright Copyright © 2026 Chen_Zhenyan (陈真研)`；
 - 在安装版 EXE 上完整跑通八步 E2E：PASS，页面/控制台错误为空；
 - 运行卸载器 `/S` 退出码 `0`，安装目录已移除，无残留应用进程。
 
@@ -139,7 +140,6 @@ Start-Process -FilePath 'release\MC Dev Studio Setup 0.3.0.exe' `
 
 - 证书主题：`CN=Chen_Zhenyan, O=Chen_Zhenyan, C=CN`；
 - 有效期至：2029-12-29；
-- 证书指纹：`CBACECF609DFCC173A487FA130977967582D0EAA`；
 - `Get-AuthenticodeSignature` 返回 `Status=UnknownError`，状态消息为“证书链终止于不受信任的根证书”；这是自签名证书未导入系统信任链的预期结果，不是未签名，商业 CA 签名未做。
 
 ## 5. 证据强度与未核实项
@@ -167,8 +167,8 @@ npm run verify:versions
 npm run build
 npm run e2e
 npm run dist
-Get-FileHash -Algorithm SHA256 'release\MC Dev Studio Setup 0.3.0.exe'
-Get-FileHash -Algorithm SHA256 'release\MC Dev Studio-0.3.0-win.zip'
+Get-FileHash -Algorithm SHA256 'release\MC Dev Studio Setup 0.3.1.exe'
+Get-FileHash -Algorithm SHA256 'release\MC Dev Studio-0.3.1-win.zip'
 ```
 
 说明：`verify:versions`、E2E、Gradle 工程首次构建和 AI 对话需要网络/桌面环境；软件与其数据包/资源包工作台本身离线可用。安装/卸载测试在 `.cache` 隔离目录完成。打包态 E2E 通过 `MC_E2E_EXE` 指向便携版与安装版 exe 分别执行。

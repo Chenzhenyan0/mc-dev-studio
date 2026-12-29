@@ -122,11 +122,21 @@ function textFromContent(content: unknown): string {
   return ''
 }
 
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504])
+
+function retryDelayMs(response: Response, attempt: number): number {
+  const header = response.headers.get('retry-after')
+  const seconds = header === null ? Number.NaN : Number(header)
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds * 1000, 15000)
+  return Math.min(1000 * 2 ** attempt, 8000)
+}
+
 export async function requestAiCompletion(
   config: AiRequestConfig,
   messages: AiMessage[],
   fetchImpl: typeof fetch = fetch,
-  timeoutMs = 120000
+  timeoutMs = 120000,
+  retryCount = 3
 ): Promise<AiCompletion> {
   const baseError = validateAiBaseUrl(config.baseUrl)
   if (baseError) throw new Error(baseError)
@@ -135,27 +145,37 @@ export async function requestAiCompletion(
   if (!config.apiKey.trim()) throw new Error('尚未配置 API Key。')
   const cleanMessages = sanitizeAiMessages(messages)
   let response: Response
-  try {
-    response = await fetchImpl(chatCompletionEndpoint(config.baseUrl), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Authorization: `Bearer ${config.apiKey.trim()}`
-      },
-      body: JSON.stringify({ model: config.model.trim(), messages: cleanMessages, stream: false }),
-      signal: AbortSignal.timeout(timeoutMs)
-    })
-  } catch (error) {
-    const name = error instanceof Error ? error.name : ''
-    if (name === 'TimeoutError' || name === 'AbortError') throw new Error('AI 请求超时，请检查 Base URL、网络或稍后重试。')
-    throw new Error(`无法连接 AI 服务：${error instanceof Error ? error.message : '网络错误'}`)
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      response = await fetchImpl(chatCompletionEndpoint(config.baseUrl), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${config.apiKey.trim()}`
+        },
+        body: JSON.stringify({ model: config.model.trim(), messages: cleanMessages, stream: false }),
+        signal: AbortSignal.timeout(timeoutMs)
+      })
+    } catch (error) {
+      const name = error instanceof Error ? error.name : ''
+      if (name === 'TimeoutError' || name === 'AbortError') throw new Error('AI 请求超时，请检查 Base URL、网络或稍后重试。')
+      throw new Error(`无法连接 AI 服务：${error instanceof Error ? error.message : '网络错误'}`)
+    }
+    if (!response.ok && RETRYABLE_STATUS.has(response.status) && attempt < retryCount) {
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs(response, attempt)))
+      continue
+    }
+    break
   }
   const responseText = await response.text()
   let payload: any = null
   try { payload = JSON.parse(responseText) } catch { /* keep raw */ }
   if (!response.ok) {
     const detail = payload?.error?.message ?? payload?.message ?? responseText.slice(0, 500)
+    if (response.status === 429) {
+      throw new Error(`AI 服务容量已满（HTTP 429）：${detail || 'provider capacity is exhausted'}。这是共享/免费端点的临时容量限制，已自动重试 ${retryCount} 次，请稍后再试或选择其他模型。`)
+    }
     throw new Error(`AI 服务返回 HTTP ${response.status}：${detail || '未知错误'}`)
   }
   if (!payload || typeof payload !== 'object') throw new Error('AI 服务返回了无法解析的响应。')

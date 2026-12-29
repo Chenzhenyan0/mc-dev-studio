@@ -8,6 +8,7 @@ import type { Project, ProjectValidation, RecipeDraft } from '../../../shared/do
 import { buildPackMetaRecord } from '../../../shared/minecraft/packmeta'
 import { getVersion } from '../../../shared/minecraft/versions'
 import JsonCode from './JsonCode'
+import LucianTabs from './LucianTabs'
 import { useStudio, type PreviewTab } from '../store'
 
 interface PreviewPaneProps {
@@ -79,15 +80,18 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
         </span>
       </div>
 
-      <div className="preview-tabs" role="tablist" aria-label="预览文件">
-        <button type="button" role="tab" aria-selected={isRecipeTab} className={isRecipeTab ? 'active' : ''} onClick={() => onTab('recipe')}>
-          <FileJson2 size={15} />配方 JSON
-        </button>
-        <button type="button" role="tab" aria-selected={!isRecipeTab} className={!isRecipeTab ? 'active' : ''} onClick={() => onTab('meta')}>
-          <FileCode2 size={15} />pack.mcmeta
-        </button>
-        <button type="button" className="copy-btn" onClick={copyCode} disabled={!hasCode} title="复制当前 JSON" aria-label="复制当前 JSON">
-          <Clipboard size={15} /><span>复制</span>
+      <div className="preview-tab-row">
+        <LucianTabs
+          ariaLabel="预览文件"
+          value={tab}
+          onChange={(id) => onTab(id as PreviewTab)}
+          items={[
+            { id: 'recipe', label: <><FileJson2 size={15} />配方 JSON</> },
+            { id: 'meta', label: <><FileCode2 size={15} />pack.mcmeta</> }
+          ]}
+        />
+        <button type="button" className="preview-copy-btn" onClick={copyCode} disabled={!hasCode} title="复制当前 JSON" aria-label="复制当前 JSON">
+          <Clipboard size={14} /><span>复制</span>
         </button>
       </div>
 

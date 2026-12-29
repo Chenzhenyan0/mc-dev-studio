@@ -1,3 +1,5 @@
+// Lucian UX/UI Prompt #040 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#040
+import { useLayoutEffect, useRef } from 'react'
 import { Boxes, Database, Gamepad2, LoaderCircle, Palette, Server, Sparkles } from 'lucide-react'
 import { useAssets } from '../assetStore'
 import { useStudio, type ModuleKind } from '../store'
@@ -16,6 +18,12 @@ export default function ModuleRail({ activeVersion }: { activeVersion: string })
   const status = useAssets((state) => state.status)
   const info = useAssets((state) => state.info)
   const chooseJar = useAssets((state) => state.chooseJar)
+  const listRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const active = list?.querySelector<HTMLButtonElement>('[aria-current="page"]')
+    if (list && active) list.style.setProperty('--module-y', `${active.offsetTop}px`)
+  }, [module])
   const title = status === 'ready'
     ? `原版贴图源：Java ${info?.assetVersion}（${info?.itemTextures ?? 0} 个物品贴图）。点击更换客户端 jar。`
     : status === 'loading'
@@ -23,7 +31,8 @@ export default function ModuleRail({ activeVersion }: { activeVersion: string })
       : `原版贴图不可用：${info?.error ?? '未找到客户端 jar'}。点击选择官方客户端 jar。`
   return (
     <aside className="module-rail" aria-label="开发模块">
-      <div className="module-rail-list">
+      <div className="module-rail-list" ref={listRef}>
+        <span className="module-rail-highlight" aria-hidden="true" />
         {MODULE_META.map((item) => {
           const Icon = item.icon
           return (
