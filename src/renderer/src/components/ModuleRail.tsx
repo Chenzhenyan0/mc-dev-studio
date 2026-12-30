@@ -1,6 +1,6 @@
 // Lucian UX/UI Prompt #040 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#040
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Boxes, Database, Gamepad2, LoaderCircle, Palette, Server, Sparkles } from 'lucide-react'
+import { Boxes, Database, Gamepad2, LoaderCircle, Palette, Puzzle, Server, Sparkles } from 'lucide-react'
 import { useAssets } from '../assetStore'
 import { useStudio, type ModuleKind } from '../store'
 import AssetSourceModal from './AssetSourceModal'
@@ -10,8 +10,10 @@ const MODULE_META: Array<{ id: ModuleKind; label: string; icon: typeof Database;
   { id: 'resourcepack', label: '资源包', icon: Palette, hint: '物品贴图与 pack.mcmeta' },
   { id: 'plugin', label: '服务端插件', icon: Server, hint: 'Paper / Spigot Gradle 工程' },
   { id: 'mod', label: '模组', icon: Boxes, hint: 'Fabric / Forge / NeoForge / Quilt' },
-  { id: 'assistant', label: 'AI 助手', icon: Sparkles, hint: 'OpenAI 兼容模型辅助' }
+  { id: 'assistant', label: 'AI 助手', icon: Sparkles, hint: 'OpenAI 兼容模型辅助' },
+  { id: 'extensions', label: '扩展', icon: Puzzle, hint: '可用与规划中的工作台扩展' }
 ]
+const PLANNED_MODULES = new Set<ModuleKind>(['resourcepack', 'plugin', 'mod'])
 
 export default function ModuleRail({ activeVersion }: { activeVersion: string }) {
   const module = useStudio((state) => state.module)
@@ -42,9 +44,9 @@ export default function ModuleRail({ activeVersion }: { activeVersion: string })
             <button
               key={item.id}
               type="button"
-              className={`module-rail-item ${module === item.id ? 'active' : ''}`}
+              className={`module-rail-item ${module === item.id ? 'active' : ''} ${PLANNED_MODULES.has(item.id) ? 'planned' : ''}`}
               onClick={() => setModule(item.id)}
-              title={`${item.label} · ${item.hint}`}
+              title={`${item.label} · ${PLANNED_MODULES.has(item.id) ? '规划中，暂不提供服务' : item.hint}`}
               aria-current={module === item.id ? 'page' : undefined}
             >
               <Icon size={20} />

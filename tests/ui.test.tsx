@@ -26,7 +26,7 @@ test('首屏离线渲染包含完整中文工作台、版本与三个主区域',
   expect(html).toContain('94.1')
   expect(html).toContain('导出数据包')
   expect(html).toContain('完全离线可用')
-  expect(html).toContain('扩展工坊')
+  expect(html).toContain('扩展')
   expect(html).toContain('Java 版')
 })
 

@@ -141,6 +141,11 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('已读取「E2E 数据包」'))
   assert.match(await page.locator('body').innerText(), /端到端导入测试包/)
   assert.equal(await page.locator('.recipe-item').count(), 1)
+  assert.equal(await page.locator('.datapack-tab').count(), 2, '导入数据包应打开新的实例页签')
+  await page.locator('.datapack-tab').first().locator('.datapack-tab-main').click()
+  await page.waitForFunction(() => document.querySelectorAll('.recipe-item').length === 2)
+  await page.locator('.datapack-tab').nth(1).locator('.datapack-tab-main').click()
+  await page.waitForFunction(() => document.querySelectorAll('.recipe-item').length === 1)
   steps.push('数据包：导入文件夹、读取 pack.mcmeta、显示真实物品贴图并载入可编辑配方')
   await screenshot('03-imported-pack')
 
@@ -151,6 +156,11 @@ try {
   await page.getByText('项目已保存', { exact: true }).waitFor()
   assert.equal(existsSync(projectFile), true)
   assert.match(readFileSync(projectFile, 'utf8'), /mc-dev-studio-project/)
+  await page.locator('.top-actions button', { hasText: '导入数据包' }).click()
+  await page.locator('.import-option').filter({ hasText: '.mcstudio 工程文件' }).click()
+  await page.getByText('已导入工程', { exact: false }).waitFor()
+  assert.equal(await page.locator('.datapack-tab').count(), 3, '导入工程文件应打开新的实例页签')
+  steps.push('数据包：从工程文件导入并新增实例页签')
 
   await page.locator('.top-actions button[title="新建空白数据包项目"]').click()
   await page.getByText('从第一个合成配方开始', { exact: false }).waitFor()
@@ -211,68 +221,22 @@ try {
   await page.getByRole('button', { name: '继续编辑' }).click()
   steps.push('数据包：版本/命名空间、文件夹与 ZIP 导出及二进制保留')
 
-  // Resource pack module: use real vanilla texture, replace with a PNG, export folder.
-  await page.locator('.module-rail-item', { hasText: '资源包' }).click()
-  await page.waitForSelector('.texture-search input')
-  await page.waitForSelector('.asset-status-pill.ready')
-  await page.locator('.texture-search input').fill('diamond_sword')
-  await page.waitForSelector('.texture-suggest > button')
-  await page.locator('.texture-suggest > button').first().click()
-  await page.waitForSelector('.texture-row')
-  assert.equal(await page.locator('.module-file').count(), 5)
-  await page.getByRole('button', { name: '替换 PNG' }).click()
-  await page.waitForFunction(() => document.body.innerText.includes('贴图已替换'))
-  assert.equal(await page.locator('.texture-after img').count(), 1)
-  await screenshot('09-resource-pack')
-  await page.locator('.module-export-actions .btn', { hasText: '导出资源包文件夹' }).click()
-  await page.getByRole('button', { name: '选择父文件夹并导出' }).click()
-  await page.getByText('工程已成功导出', { exact: false }).waitFor()
-  const resourceFolder = join(moduleParent, '我的资源包')
-  const resourceMeta = JSON.parse(readFileSync(join(resourceFolder, 'pack.mcmeta'), 'utf8'))
-  assert.equal(resourceMeta.pack.pack_format, 75)
-  assert.equal(existsSync(join(resourceFolder, 'assets', 'minecraft', 'items', 'diamond_sword.json')), true)
-  assert.equal(existsSync(join(resourceFolder, 'assets', 'custom', 'textures', 'item', 'diamond_sword.png')), true)
-  await page.getByRole('button', { name: '继续编辑' }).click()
-  steps.push('资源包：读取原版钻石剑贴图、替换 PNG、导出含 items 定义与自定义贴图的资源包')
-
-  // Plugin module: export a complete Paper project as ZIP.
-  await page.locator('.module-rail-item', { hasText: '服务端插件' }).click()
-  await page.waitForSelector('.platform-option')
-  assert.match(await page.locator('.main-column').innerText(), /io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT/)
-  assert.match(await page.locator('.module-file-list').innerText(), /plugin.yml/)
-  await screenshot('10-plugin')
-  await page.locator('.top-actions .top-btn.primary').click()
-  await page.getByRole('button', { name: '选择保存位置并导出 ZIP' }).click()
-  await page.getByText('工程已成功导出', { exact: false }).waitFor()
-  assert.equal(existsSync(moduleZipPath), true)
-  const pluginZip = await JSZip.loadAsync(readFileSync(moduleZipPath))
-  assert.ok(pluginZip.file('build.gradle'))
-  assert.ok(pluginZip.file('src/main/resources/plugin.yml'))
-  assert.ok(pluginZip.file('src/main/java/com/example/firstplugin/FirstPlugin.java'))
-  await page.getByRole('button', { name: '继续编辑' }).click()
-  steps.push('服务端插件：生成 Paper Gradle 工程、plugin.yml、主类与命令并导出 ZIP')
-
-  // Mod module: all four loaders visible, switch Forge and export folder.
-  await page.locator('.module-rail-item', { hasText: '模组' }).click()
-  await page.waitForSelector('.loader-option')
-  assert.equal(await page.locator('.loader-option').count(), 4)
-  for (const loader of ['Fabric', 'Forge', 'NeoForge', 'Quilt']) {
-    assert.match(await page.locator('.loader-grid').innerText(), new RegExp(loader))
+  // Planned modules: resource pack / server plugin / mod are intentionally unavailable in 0.5.2.
+  for (const label of ['资源包', '服务端插件', '模组']) {
+    await page.locator('.module-rail-item', { hasText: label }).click()
+    await page.waitForSelector('.planned-workspace')
+    assert.match(await page.locator('.planned-workspace').innerText(), /规划中，暂不提供服务/)
   }
-  await page.locator('.loader-option').nth(1).click()
-  await page.waitForFunction(() => document.querySelector('.main-column')?.innerText.includes('META-INF/mods.toml'))
-  assert.match(await page.locator('.module-file-list').innerText(), /mods\.toml/)
-  assert.match(await page.locator('.module-file-list').innerText(), /ExampleMod\.java/)
-  await screenshot('11-mod-forge')
-  await page.locator('.module-export-actions .btn', { hasText: '导出模组文件夹' }).click()
-  await page.getByRole('button', { name: '选择父文件夹并导出' }).click()
-  await page.getByText('工程已成功导出', { exact: false }).waitFor()
-  const modFolder = join(moduleParent, 'examplemod')
-  assert.equal(existsSync(join(modFolder, 'build.gradle')), true)
-  assert.equal(existsSync(join(modFolder, 'src', 'main', 'resources', 'META-INF', 'mods.toml')), true)
-  assert.equal(existsSync(join(modFolder, 'src', 'main', 'java', 'com', 'example', 'examplemod', 'ExampleMod.java')), true)
-  await page.getByRole('button', { name: '继续编辑' }).click()
-  steps.push('模组：显示 Fabric/Forge/NeoForge/Quilt 四加载器，生成 Forge 工程文件夹并回读元数据/主类')
+  await screenshot('10-planned-workspaces')
+  steps.push('工作台状态：资源包 / 服务端插件 / 模组均显示“规划中，暂不提供服务”')
+
+  // Extension workshop moved to the global module rail.
+  await page.locator('.module-rail-item', { hasText: '扩展' }).click()
+  await page.waitForSelector('.ext-grid')
+  assert.match(await page.locator('.view-head h1').innerText(), /扩展工坊/)
+  assert.match(await page.locator('body').innerText(), /规划中/)
+  await screenshot('11-extensions')
+  steps.push('扩展工坊：从数据包侧栏搬迁到左侧模块栏，可用与规划扩展可见')
 
   // AI assistant: configure against a local OpenAI-compatible mock and verify key isn't sent to renderer.
   await page.locator('.module-rail-item', { hasText: 'AI 助手' }).click()
@@ -310,9 +274,9 @@ try {
     projectFile,
     exportedFolder,
     zipPath,
-    resourceFolder,
-    moduleZipPath,
-    modFolder,
+    resourceFolder: null,
+    moduleZipPath: null,
+    modFolder: null,
     aiRequests: aiRequests.length,
     modelRequests: modelRequests.length,
     consoleErrors,

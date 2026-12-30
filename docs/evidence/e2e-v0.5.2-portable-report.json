@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "title": "MC Dev Studio · 一体化开发工坊",
+  "steps": [
+    "数据包首屏、原生物品纹理与 CodeMirror 实时 JSON 渲染通过",
+    "数据包：导入文件夹、读取 pack.mcmeta、显示真实物品贴图并载入可编辑配方",
+    "数据包：从工程文件导入并新增实例页签",
+    "数据包：物品搜索写入、项目保存、新建与重新打开",
+    "数据包：新建函数、配置 tick 标签并随 ZIP 导出",
+    "数据包：版本/命名空间、文件夹与 ZIP 导出及二进制保留",
+    "工作台状态：资源包 / 服务端插件 / 模组均显示“规划中，暂不提供服务”",
+    "扩展工坊：从数据包侧栏搬迁到左侧模块栏，可用与规划扩展可见",
+    "AI 助手：使用本地 OpenAI 兼容 mock 验证 Base URL/API Key 保存、连接测试、上下文对话与凭据边界"
+  ],
+  "screenshots": "../screenshots",
+  "projectFile": "e2e-v0.5.2-project.mcstudio",
+  "exportedFolder": "e2e-v0.5.2-datapack-export.zip",
+  "zipPath": "e2e-v0.5.2-datapack-export.zip",
+  "aiRequests": 2,
+  "modelRequests": 2,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "archiveNote": "临时运行目录已清理；0.5.2 便携版 E2E 的项目与导出件归档于本目录，截图归档于 ../screenshots。"
+}

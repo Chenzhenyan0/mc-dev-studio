@@ -8,7 +8,7 @@ const nsisOnly = process.argv.includes('--nsis')
 const zipOnly = process.argv.includes('--zip')
 const temp = resolve('.cache', `signing-${Date.now()}`)
 const pfx = join(temp, 'mc-dev-studio-signing.pfx')
-const cer = join(temp, 'MC Dev Studio - Chen_Zhenyan.cer')
+const cer = join(temp, 'MC Dev Studio - Chen_Zhenyan.cer.cer')
 mkdirSync(temp, { recursive: true })
 const password = randomBytes(24).toString('base64url')
 
@@ -37,7 +37,7 @@ try {
   // Keep the public certificate next to the installers; never keep the private PFX.
   const releaseDir = join(root, 'release')
   const packageVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
-  writeFileSync(join(releaseDir, 'MC Dev Studio - Chen_Zhenyan.cer'), readFileSync(cer))
+  writeFileSync(join(releaseDir, 'MC Dev Studio - Chen_Zhenyan.cer.cer'), readFileSync(cer))
   const signable = []
   const unpackedExe = join(releaseDir, 'win-unpacked', 'MC Dev Studio.exe')
   if (statSync(unpackedExe).isFile()) signable.push(unpackedExe)

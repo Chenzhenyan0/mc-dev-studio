@@ -28,7 +28,7 @@ export const EXTENSIONS: StudioExtension[] = [
     id: 'resource-pack.editor',
     title: '资源包 · 物品贴图工作台',
     kind: 'resource-pack',
-    status: 'available',
+    status: 'planned',
     summary: '读取本机官方 Minecraft 客户端里的真实物品贴图作为底稿，替换 PNG 并导出完整资源包。',
     boundary: 'src/shared/modules/resourcepack.ts + assets/<namespace> 输出契约',
     capabilities: ['真实原版贴图读取', 'item definition / model 生成', 'pack.png 图标', '资源包文件夹与 ZIP'],
@@ -38,7 +38,7 @@ export const EXTENSIONS: StudioExtension[] = [
     id: 'server-plugin.paper-scaffold',
     title: '服务端插件 · Paper / Spigot 工程',
     kind: 'server-plugin',
-    status: 'available',
+    status: 'planned',
     summary: '生成可导入 IDE 的 Paper 或 Spigot Gradle 工程、plugin.yml、JavaPlugin 主类和命令骨架。',
     boundary: 'src/shared/modules/pluginproject.ts + src/main/java/<package> 输出契约',
     capabilities: ['Paper API 依赖', 'Spigot API 依赖', 'plugin.yml 与命令', '完整 Gradle 工程'],
@@ -48,7 +48,7 @@ export const EXTENSIONS: StudioExtension[] = [
     id: 'mod.multiloader',
     title: '模组 · 四加载器工程生成器',
     kind: 'mod',
-    status: 'available',
+    status: 'planned',
     summary: '同一套表单生成 Fabric、Forge、NeoForge、Quilt 四种加载器工程，包含元数据、入口类与构建脚本。',
     boundary: 'src/shared/modules/modproject.ts + 各加载器官方模板契约',
     capabilities: ['Fabric', 'Forge', 'NeoForge', 'Quilt', '1.21.1 / 1.21.11 工程档案'],
@@ -81,6 +81,51 @@ export const EXTENSIONS: StudioExtension[] = [
     summary: '规划可视化编排进度树、触发条件与奖励，适合制作自定义挑战或任务线。',
     boundary: '预留 data/<namespace>/advancement/ 输出契约与独立编辑器入口',
     capabilities: ['进度树布局', '触发器字段说明', '奖励配置']
+  },
+  {
+    id: 'data-pack.worldgen',
+    title: '数据包 · 世界生成编辑器',
+    kind: 'data-pack',
+    status: 'planned',
+    summary: '规划可视化编辑维度、生物群系、地物与噪声设置，并沿用同一套版本档案和导出管线。',
+    boundary: '预留 data/<namespace>/worldgen/ 输出契约与独立编辑器入口',
+    capabilities: ['维度与生物群系', '地物与噪声', '结构集引用']
+  },
+  {
+    id: 'data-pack.structure',
+    title: '数据包 · 自定义结构生成',
+    kind: 'data-pack',
+    status: 'planned',
+    summary: '规划结构模板、拼图池与结构集编辑，支持从结构方块导出的 .nbt 文件建立数据包结构。',
+    boundary: '预留 data/<namespace>/structure/ 与 worldgen/structure 输出契约',
+    capabilities: ['结构模板引用', '拼图池与处理器', '结构集']
+  },
+  {
+    id: 'data-pack.trade',
+    title: '数据包 · 村民交易编辑器',
+    kind: 'data-pack',
+    status: 'planned',
+    summary: '规划交易集与村民交易数据编辑，支持多职业、等级与交易列表复用。',
+    boundary: '预留 data/<namespace>/trade_set/ 与 villager_trade/ 输出契约',
+    capabilities: ['交易集', '等级与价格', '交易列表复用']
+  },
+  {
+    id: 'data-pack.environment',
+    title: '数据包 · 环境属性编辑器',
+    kind: 'data-pack',
+    status: 'planned',
+    summary: '规划环境属性数据编辑，用于控制维度环境效果与客户端表现。',
+    boundary: '预留 data/<namespace>/environment/ 输出契约',
+    capabilities: ['环境属性字段', '维度关联', '版本分支校验']
+  },
+  {
+    id: 'data-pack.recipe-types',
+    title: '数据包 · 更多配方类型',
+    kind: 'data-pack',
+    status: 'planned',
+    summary: '在现有有序/无序合成之外，规划熔炉、切石机、锻造与营火等配方类型。',
+    boundary: '扩展 src/shared/domain/recipe.ts 与配方工作台表单',
+    capabilities: ['熔炉与烟熏', '切石机', '锻造与营火']
   },
   {
     id: 'data-pack.function',

@@ -10,7 +10,20 @@ import { DEFAULT_VERSION } from '../../shared/minecraft/versions'
 
 export type View = 'recipes' | 'functions' | 'namespaces' | 'settings' | 'extensions'
 export type PreviewTab = 'recipe' | 'meta'
-export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod' | 'assistant'
+export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod' | 'assistant' | 'extensions'
+
+export interface DataPackInstance {
+  id: string
+  project: Project
+  revision: number
+  savedRevision: number
+  projectPath: string | null
+  lastSavedAt: string | null
+  activeRecipeId: string | null
+  activeFunctionId: string | null
+  view: View
+  previewTab: PreviewTab
+}
 
 export interface ToastItem {
   id: string
@@ -27,6 +40,8 @@ export interface NamespaceMutation {
 interface StudioState {
   module: ModuleKind
   project: Project
+  instances: DataPackInstance[]
+  activeInstanceId: string
   resourceProject: ResourcePackProject
   pluginProject: PluginProjectConfig
   modProject: ModProjectConfig
@@ -44,6 +59,9 @@ interface StudioState {
   setPreviewTab: (tab: PreviewTab) => void
   selectRecipe: (id: string) => void
   selectFunction: (id: string) => void
+  createInstance: (project?: Project, options?: { saved?: boolean; path?: string | null; savedAt?: string | null }) => string
+  switchInstance: (id: string) => void
+  closeInstance: (id: string) => void
   startNewProject: () => void
   replaceProject: (project: Project, options: { saved: boolean; path?: string | null; savedAt?: string | null }) => void
   updateProject: (updater: (project: Project) => Project) => void
@@ -78,13 +96,49 @@ function cloneProject(project: Project): Project {
   return JSON.parse(JSON.stringify(project)) as Project
 }
 
+function instanceRecord(project: Project, options: { saved?: boolean; path?: string | null; savedAt?: string | null } = {}): DataPackInstance {
+  const saved = Boolean(options.saved)
+  return {
+    id: createId('instance'),
+    project: cloneProject(project),
+    revision: saved ? 0 : 1,
+    savedRevision: 0,
+    projectPath: options.path ?? null,
+    lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
+    activeRecipeId: project.recipes[0]?.id ?? null,
+    activeFunctionId: projectFunctions(project)[0]?.id ?? null,
+    view: 'recipes',
+    previewTab: 'recipe'
+  }
+}
+
+function snapshotInstance(state: StudioState): DataPackInstance {
+  return {
+    id: state.activeInstanceId,
+    project: cloneProject(state.project),
+    revision: state.revision,
+    savedRevision: state.savedRevision,
+    projectPath: state.projectPath,
+    lastSavedAt: state.lastSavedAt,
+    activeRecipeId: state.activeRecipeId,
+    activeFunctionId: state.activeFunctionId,
+    view: state.view,
+    previewTab: state.previewTab
+  }
+}
+
 function toastId(): string {
   return `toast-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
+const initialProject = createSampleProject()
+const initialInstance = instanceRecord(initialProject)
+
 export const useStudio = create<StudioState>()((set, get) => ({
   module: 'datapack',
-  project: createSampleProject(),
+  project: initialProject,
+  instances: [initialInstance],
+  activeInstanceId: initialInstance.id,
   resourceProject: createResourcePackProject(DEFAULT_VERSION),
   pluginProject: createPluginProject('1.21.11'),
   modProject: createModProject('fabric', '1.21.11'),
@@ -114,24 +168,115 @@ export const useStudio = create<StudioState>()((set, get) => ({
     set({ activeFunctionId: id, view: 'functions', previewTab: 'meta' })
   },
 
-  startNewProject: () => {
-    const project = createEmptyProject()
+  createInstance: (project = createEmptyProject(), options = {}) => {
+    const state = get()
+    const current = snapshotInstance(state)
+    const next = cloneProject(project)
+    const record = instanceRecord(next, options)
     set({
-      project,
-      revision: 1,
+      instances: [...state.instances.map((instance) => (instance.id === state.activeInstanceId ? current : instance)), record],
+      activeInstanceId: record.id,
+      project: next,
+      revision: record.revision,
       savedRevision: 0,
-      projectPath: null,
-      lastSavedAt: null,
-      activeRecipeId: null,
-      activeFunctionId: null,
+      projectPath: record.projectPath,
+      lastSavedAt: record.lastSavedAt,
+      activeRecipeId: record.activeRecipeId,
+      activeFunctionId: record.activeFunctionId,
       view: 'recipes',
       previewTab: 'recipe'
     })
+    return record.id
+  },
+
+  switchInstance: (id) => {
+    const state = get()
+    if (id === state.activeInstanceId) return
+    const target = state.instances.find((instance) => instance.id === id)
+    if (!target) return
+    const current = snapshotInstance(state)
+    const project = cloneProject(target.project)
+    set({
+      instances: state.instances.map((instance) => (instance.id === state.activeInstanceId ? current : instance)),
+      activeInstanceId: target.id,
+      project,
+      revision: target.revision,
+      savedRevision: target.savedRevision,
+      projectPath: target.projectPath,
+      lastSavedAt: target.lastSavedAt,
+      activeRecipeId: target.activeRecipeId,
+      activeFunctionId: target.activeFunctionId,
+      view: target.view,
+      previewTab: target.previewTab
+    })
+  },
+
+  closeInstance: (id) => {
+    const state = get()
+    const current = snapshotInstance(state)
+    const withCurrent = state.instances.map((instance) => (instance.id === state.activeInstanceId ? current : instance))
+    const closingIndex = withCurrent.findIndex((instance) => instance.id === id)
+    if (closingIndex < 0) return
+    const remaining = withCurrent.filter((instance) => instance.id !== id)
+    if (remaining.length === 0) {
+      const project = createEmptyProject()
+      const record = instanceRecord(project)
+      set({
+        instances: [record],
+        activeInstanceId: record.id,
+        project,
+        revision: record.revision,
+        savedRevision: 0,
+        projectPath: null,
+        lastSavedAt: null,
+        activeRecipeId: null,
+        activeFunctionId: null,
+        view: 'recipes',
+        previewTab: 'recipe'
+      })
+      return
+    }
+    if (id !== state.activeInstanceId) {
+      set({ instances: remaining })
+      return
+    }
+    const next = remaining[Math.min(closingIndex, remaining.length - 1)]
+    const project = cloneProject(next.project)
+    set({
+      instances: remaining,
+      activeInstanceId: next.id,
+      project,
+      revision: next.revision,
+      savedRevision: next.savedRevision,
+      projectPath: next.projectPath,
+      lastSavedAt: next.lastSavedAt,
+      activeRecipeId: next.activeRecipeId,
+      activeFunctionId: next.activeFunctionId,
+      view: next.view,
+      previewTab: next.previewTab
+    })
+  },
+
+  startNewProject: () => {
+    get().createInstance(createEmptyProject())
   },
 
   replaceProject: (input, options) => {
+    const state = get()
     const project = cloneProject(input)
     const saved = options.saved
+    const active = {
+      ...snapshotInstance(state),
+      project,
+      revision: saved ? 0 : 1,
+      savedRevision: 0,
+      projectPath: options.path ?? null,
+      lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
+      activeRecipeId: project.recipes[0]?.id ?? null,
+      activeFunctionId: projectFunctions(project)[0]?.id ?? null,
+      view: 'recipes' as const,
+      previewTab: 'recipe' as const
+    }
     set({
       project,
       revision: saved ? 0 : 1,
@@ -141,7 +286,8 @@ export const useStudio = create<StudioState>()((set, get) => ({
       activeRecipeId: project.recipes[0]?.id ?? null,
       activeFunctionId: projectFunctions(project)[0]?.id ?? null,
       view: 'recipes',
-      previewTab: 'recipe'
+      previewTab: 'recipe',
+      instances: state.instances.map((instance) => (instance.id === state.activeInstanceId ? active : instance))
     })
   },
 
@@ -369,7 +515,14 @@ export const useStudio = create<StudioState>()((set, get) => ({
   },
 
   markSaved: (path, revisionAtSave, savedAt) => {
-    set({ projectPath: path, savedRevision: revisionAtSave, lastSavedAt: savedAt })
+    const state = get()
+    const current = { ...snapshotInstance(state), projectPath: path, savedRevision: revisionAtSave, lastSavedAt: savedAt }
+    set({
+      projectPath: path,
+      savedRevision: revisionAtSave,
+      lastSavedAt: savedAt,
+      instances: state.instances.map((instance) => (instance.id === state.activeInstanceId ? current : instance))
+    })
   },
 
   toast: (kind, title, message) => {

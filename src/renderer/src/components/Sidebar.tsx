@@ -6,14 +6,12 @@ import {
   LayoutGrid,
   List,
   Plus,
-  Puzzle,
   Settings,
   Terminal,
   WifiOff
 } from 'lucide-react'
 import ItemGlyph from './ItemGlyph'
 import appIcon from '../assets/app-icon.png'
-import { PLANNED_EXTENSIONS } from '../../../shared/extensions/registry'
 import { useStudio, type View } from '../store'
 import { packFormatLabelOf } from '../../../shared/minecraft/versions'
 import type { ProjectValidation } from '../../../shared/domain/types'
@@ -22,8 +20,7 @@ const NAV: Array<{ id: View; label: string; icon: typeof LayoutGrid }> = [
   { id: 'recipes', label: '配方工作台', icon: LayoutGrid },
   { id: 'functions', label: '函数与标签', icon: Terminal },
   { id: 'namespaces', label: '命名空间', icon: Folder },
-  { id: 'settings', label: '数据包设置', icon: Settings },
-  { id: 'extensions', label: '扩展工坊', icon: Puzzle }
+  { id: 'settings', label: '数据包设置', icon: Settings }
 ]
 
 export default function Sidebar({ validation }: { validation: ProjectValidation }) {
@@ -47,7 +44,7 @@ export default function Sidebar({ validation }: { validation: ProjectValidation 
     functions: String((project.functions ?? []).length),
     namespaces: String(project.namespaces.length),
     settings: null,
-    extensions: `${PLANNED_EXTENSIONS.length} 项规划`
+    extensions: null
   }
 
   return (

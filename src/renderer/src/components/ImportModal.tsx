@@ -1,15 +1,15 @@
-import { AlertCircle, FileArchive, FolderInput, HardDrive, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { AlertCircle, FileArchive, FileCog, FolderInput, HardDrive, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Modal, { ModalCloseButton } from './Modal'
 
 interface ImportModalProps {
   open: boolean
   onClose: () => void
-  onImport: (kind: 'folder' | 'zip') => Promise<{ ok: boolean; error?: string; canceled?: boolean }>
+  onImport: (kind: 'project' | 'folder' | 'zip') => Promise<{ ok: boolean; error?: string; canceled?: boolean }>
 }
 
 export default function ImportModal({ open, onClose, onImport }: ImportModalProps) {
-  const [busy, setBusy] = useState<'folder' | 'zip' | null>(null)
+  const [busy, setBusy] = useState<'project' | 'folder' | 'zip' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export default function ImportModal({ open, onClose, onImport }: ImportModalProp
     }
   }, [open])
 
-  async function choose(kind: 'folder' | 'zip') {
+  async function choose(kind: 'project' | 'folder' | 'zip') {
     if (busy) return
     setBusy(kind)
     setError(null)
@@ -38,14 +38,22 @@ export default function ImportModal({ open, onClose, onImport }: ImportModalProp
       <div className="modal-head">
         <div>
           <span className="section-kicker">IMPORT DATA PACK</span>
-          <h2 id="import-modal-title">导入已有数据包</h2>
-          <p>读取 <code>pack.mcmeta</code>，识别 Java 版本，并把可编辑的合成配方载入工作台。软件只读取你选的源文件，不会改动它。</p>
+          <h2 id="import-modal-title">导入数据包</h2>
+          <p>导入本软件的 <code>.mcstudio</code> 工程文件，或读取完整数据包文件夹 / ZIP。导入完整包会读取 <code>pack.mcmeta</code>、配方与函数，无法表单化的内容仍会原样保留。</p>
         </div>
         <ModalCloseButton onClick={onClose} disabled={Boolean(busy)} />
       </div>
 
       <div className="import-options">
-        <button type="button" className="import-option" onClick={() => choose('folder')} disabled={Boolean(busy)} autoFocus>
+        <button type="button" className="import-option" onClick={() => choose('project')} disabled={Boolean(busy)} autoFocus>
+          <span className="import-option-icon folder"><FileCog size={28} /></span>
+          <span className="import-option-text">
+            <strong>.mcstudio 工程文件</strong>
+            <span>恢复本软件保存的完整项目：配方、函数、命名空间、版本与未编辑的原始文件。</span>
+          </span>
+          <span className="import-option-go">{busy === 'project' ? <LoaderCircle size={18} className="spin" /> : '选择工程文件'}</span>
+        </button>
+        <button type="button" className="import-option" onClick={() => choose('folder')} disabled={Boolean(busy)}>
           <span className="import-option-icon folder"><FolderInput size={28} /></span>
           <span className="import-option-text">
             <strong>数据包文件夹</strong>

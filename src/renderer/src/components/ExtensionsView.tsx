@@ -1,6 +1,6 @@
 import { ArrowRight, Boxes, CheckCircle2, Code2, Hammer, Layers3, Lock, Palette, Puzzle, Sparkles } from 'lucide-react'
 import { EXTENSION_KIND_LABEL, EXTENSIONS, type ExtensionKind, type StudioExtension } from '../../../shared/extensions/registry'
-import { useStudio, type ModuleKind } from '../store'
+import { useStudio } from '../store'
 
 const KIND_ICON: Record<ExtensionKind, typeof Boxes> = {
   'data-pack': Boxes,
@@ -47,14 +47,14 @@ function ExtensionCard({ item }: { item: StudioExtension }) {
         <div className="ext-arch-note">已实现 Paper / Spigot 工程的 Gradle 构建脚本、<code>plugin.yml</code> 与 Java 主类生成；实际服务器加载仍需在目标 JDK/服务端验证。</div>
       )}
       {active && item.entry && item.entry !== 'recipes' && (
-        <button type="button" className="btn btn-ghost btn-small ext-open" onClick={() => setModule(item.entry as ModuleKind)}>打开{item.kind === 'mod' ? '模组' : item.kind === 'resource-pack' ? '资源包' : item.kind === 'assistant' ? 'AI' : '插件'}工作台<ArrowRight size={14} /></button>
+        <button type="button" className="btn btn-ghost btn-small ext-open" onClick={() => { setModule('datapack'); useStudio.getState().setView(item.entry === 'functions' ? 'functions' : 'recipes') }}>打开数据包工作台<ArrowRight size={14} /></button>
       )}
     </article>
   )
 }
 
 export default function ExtensionsView() {
-  const setView = useStudio((state) => state.setView)
+  const setModule = useStudio((state) => state.setModule)
   const available = EXTENSIONS.filter((item) => item.status === 'available')
   const planned = EXTENSIONS.filter((item) => item.status === 'planned')
 
@@ -71,7 +71,7 @@ export default function ExtensionsView() {
         <i />
         <div><strong>{planned.length}</strong><span>个模块已预留边界</span></div>
         <i />
-        <div><strong>5</strong><span>个模块入口，含 AI 助手</span></div>
+        <div><strong>6</strong><span>个模块入口，含扩展工坊</span></div>
       </div>
 
       <section className="ext-section">
@@ -79,7 +79,7 @@ export default function ExtensionsView() {
         <div className="ext-grid ext-available-grid">
           {available.map((item) => <ExtensionCard key={item.id} item={item} />)}
         </div>
-        <button type="button" className="btn btn-primary ext-go" onClick={() => setView('recipes')}>回到配方工作台<ArrowRight size={16} /></button>
+        <button type="button" className="btn btn-primary ext-go" onClick={() => setModule('datapack')}>回到数据包工作台<ArrowRight size={16} /></button>
       </section>
 
       <section className="ext-section">

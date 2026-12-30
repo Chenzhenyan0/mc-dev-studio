@@ -71,7 +71,7 @@ export default function AIAssistantWorkspace() {
   const newConversation = useAi((state) => state.newConversation)
   const toast = useStudio((state) => state.toast)
   const currentModule = useStudio((state) => state.module)
-  const [contextModule, setContextModule] = useState<ContextModule>(currentModule === 'assistant' ? 'datapack' : currentModule)
+  const [contextModule, setContextModule] = useState<ContextModule>(currentModule === 'assistant' || currentModule === 'extensions' ? 'datapack' : currentModule)
   const [useContext, setUseContext] = useState(true)
   const [baseUrl, setBaseUrl] = useState(DEFAULT_BASE_URL)
   const [model, setModel] = useState(DEFAULT_MODEL)

@@ -79,6 +79,7 @@ export function compileFunction(fn: FunctionDraft, version: string): FunctionCom
   if (lines.length > 10000) pushIssue(issues, 'error', 'line-count', 'content', '函数文件不能超过 10000 行。')
   let commandCount = 0
   let macroLines = 0
+  let macroPlaceholderCount = 0
   lines.forEach((line, index) => {
     const trimmed = line.trimStart()
     if (!trimmed) return
@@ -90,6 +91,7 @@ export function compileFunction(fn: FunctionDraft, version: string): FunctionCom
     if (trimmed.startsWith('$')) {
       macroLines += 1
       const placeholders = [...trimmed.matchAll(/\$\(([^)]*)\)/g)]
+      macroPlaceholderCount += placeholders.length
       if (placeholders.length === 0) {
         pushIssue(issues, 'error', 'macro-empty', `content.line.${index + 1}`, `第 ${index + 1} 行是宏行，但没有 $(名称) 参数。`)
       }
@@ -99,12 +101,27 @@ export function compileFunction(fn: FunctionDraft, version: string): FunctionCom
         }
       }
     }
+    if (/^execute\s+run\s+/i.test(trimmed)) {
+      pushIssue(issues, 'warning', 'execute-run', `content.line.${index + 1}`, `第 ${index + 1} 行的 execute run 是多余子命令，可以直接写后面的命令。`)
+    }
+    if (fn.tick && /\bexecute\s+as\s+@e\b/i.test(trimmed) && !/@e\[[^\]]*\btype=/i.test(trimmed)) {
+      pushIssue(issues, 'warning', 'tick-selector', `content.line.${index + 1}`, `第 ${index + 1} 行的 tick 函数使用了 @e 但没有 type= 限制，建议添加实体类型以降低性能开销。`)
+    }
+    if (fn.tick && /\bdata\s+(get|modify|merge|remove)\b.*\bentity\b/i.test(trimmed)) {
+      pushIssue(issues, 'warning', 'tick-nbt', `content.line.${index + 1}`, `第 ${index + 1} 行在 tick 函数中操作实体 NBT，开销较高；可考虑 execute if items、谓词或命令存储。`)
+    }
+    if (fn.tick && /\bschedule\s+function\b/i.test(trimmed)) {
+      pushIssue(issues, 'warning', 'tick-schedule', `content.line.${index + 1}`, `第 ${index + 1} 行在 tick 函数中使用 schedule function，通常可改为 load 触发或延长执行周期。`)
+    }
   })
   if (commandCount === 0) {
     pushIssue(issues, 'warning', 'empty', 'content', '函数里还没有可执行的命令；空函数可以导出，但通常不会产生效果。')
   }
   if (macroLines > 0 && (fn.load || fn.tick)) {
     pushIssue(issues, 'warning', 'macro-tag', 'content', '函数包含宏行，需要传入参数；挂到 load/tick 标签时没有参数，游戏执行可能报错。')
+  }
+  if (macroPlaceholderCount > 8) {
+    pushIssue(issues, 'warning', 'macro-cache', 'content', `宏函数使用了 ${macroPlaceholderCount} 个参数，游戏只缓存前 8 个参数；建议拆成多个参数不超过 8 个的宏函数。`)
   }
   if (!getVersion(version)) pushIssue(issues, 'error', 'unsupported-version', 'version', `不支持的游戏版本“${version}”。`)
 

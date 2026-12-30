@@ -59,6 +59,18 @@ test('重复函数路径被校验拦截', () => {
   expect(messages.some((message) => message.includes('函数保存路径重复'))).toBe(true)
 })
 
+test('tick 函数给出选择器与 NBT 优化提醒', () => {
+  const project = createEmptyProject('1.21.11')
+  const fn = createBlankFunction('custom', [])
+  fn.name = 'tick_optimization'
+  fn.tick = true
+  fn.content = 'execute as @e run say hi\ndata modify entity @s Health set value 20\n'
+  project.functions = [fn]
+  const messages = validateProject(project).functionIssues[fn.id].map((issue) => issue.message)
+  expect(messages.some((message) => message.includes('type= 限制'))).toBe(true)
+  expect(messages.some((message) => message.includes('NBT'))).toBe(true)
+})
+
 test('导入函数与 load 标签，外部标签项原样合并', () => {
   const packMeta = JSON.stringify({ pack: { pack_format: 94, min_format: [94, 1], max_format: [94, 1], description: '函数包' } })
   const files = new Map<string, Buffer>([

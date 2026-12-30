@@ -11,6 +11,8 @@ import type { ModuleBundleKind } from '../../shared/ipc'
 import TopBar from './components/TopBar'
 import ModuleRail from './components/ModuleRail'
 import Sidebar from './components/Sidebar'
+import DataPackTabs from './components/DataPackTabs'
+import PlannedWorkspace from './components/PlannedWorkspace'
 import RecipeWorkspace from './components/RecipeWorkspace'
 import FunctionsView from './components/FunctionsView'
 import EmptyWorkspace from './components/EmptyWorkspace'
@@ -80,7 +82,7 @@ export default function App() {
   const updateRecipe = useStudio((state) => state.updateRecipe)
   const setSlot = useStudio((state) => state.setSlot)
   const startNewProject = useStudio((state) => state.startNewProject)
-  const replaceProject = useStudio((state) => state.replaceProject)
+  const createInstance = useStudio((state) => state.createInstance)
   const markSaved = useStudio((state) => state.markSaved)
   const toast = useStudio((state) => state.toast)
   const loadAssets = useAssets((state) => state.load)
@@ -94,6 +96,8 @@ export default function App() {
   const [confirmBusy, setConfirmBusy] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const plannedModule = module === 'resourcepack' || module === 'plugin' || module === 'mod'
+  const compactModule = plannedModule || module === 'extensions'
   const validation = useMemo(() => validateProject(project), [project])
   const activeRecipe = useMemo(() => project.recipes.find((recipe) => recipe.id === activeRecipeId) ?? null, [project.recipes, activeRecipeId])
   const resourceIssues = useMemo(() => validateResourcePack(resourceProject), [resourceProject])
@@ -118,7 +122,7 @@ export default function App() {
   }, [module])
 
   const moduleOutput = useMemo<ModuleOutput | null>(() => {
-    if (module === 'datapack' || module === 'assistant') return null
+    if (module === 'datapack' || module === 'assistant' || compactModule) return null
     if (module === 'resourcepack') {
       const issues = [...resourceIssues]
       const errors = issues.filter((issue) => issue.severity === 'error').map((issue) => issue.message)
@@ -162,7 +166,7 @@ export default function App() {
       suggestedFolderName: modProject.modId,
       suggestedFileName: `${slugifyFileStem(modProject.modId, 'my-mod')}-${modProject.loader}-${modProject.version}.zip`
     }
-  }, [module, resourceProject, resourceIssues, pluginProject, pluginIssues, modProject, modIssues])
+  }, [module, compactModule, plannedModule, resourceProject, resourceIssues, pluginProject, pluginIssues, modProject, modIssues])
 
   const moduleErrors = moduleOutput?.issues.filter((issue) => issue.severity === 'error').map((issue) => issue.message) ?? []
   const moduleWarnings = moduleOutput?.issues.filter((issue) => issue.severity === 'warning').map((issue) => issue.message) ?? []
@@ -178,11 +182,11 @@ export default function App() {
   }, [validation])
 
   const dirty = revision !== savedRevision
-  const projectName = module === 'datapack' ? project.name : module === 'resourcepack' ? resourceProject.name : module === 'plugin' ? pluginProject.pluginName : module === 'mod' ? modProject.name : 'AI 开发助手'
+  const projectName = module === 'datapack' ? project.name : module === 'extensions' ? '扩展工坊' : module === 'resourcepack' ? resourceProject.name : module === 'plugin' ? pluginProject.pluginName : module === 'mod' ? modProject.name : 'AI 开发助手'
   const exportLabel = module === 'datapack' ? '导出数据包' : module === 'resourcepack' ? '导出资源包' : module === 'plugin' ? '导出插件' : '导出模组'
   const statusLabel = module === 'datapack'
     ? dirty ? '未保存' : lastSavedAt ? '已保存' : '示例项目'
-    : module === 'resourcepack' ? '资源包工程' : module === 'plugin' ? '服务端插件' : module === 'mod' ? modLoaderLabel(modProject.loader) : 'OpenAI 兼容'
+    : module === 'extensions' ? '扩展目录' : plannedModule ? '规划中' : module === 'assistant' ? 'OpenAI 兼容' : '规划中'
   const statusKind = module === 'datapack' ? (dirty ? 'dirty' : lastSavedAt ? 'saved' : 'neutral') : 'neutral'
 
   async function saveProject() {
@@ -213,7 +217,7 @@ export default function App() {
     try {
       const result = await window.studio.openProject()
       if (result.ok) {
-        replaceProject(result.project, { saved: true, path: result.path, savedAt: new Date().toISOString() })
+        createInstance(result.project, { saved: true, path: result.path, savedAt: new Date().toISOString() })
         toast('success', `已打开项目「${result.project.name}」`, result.path)
       } else if (!result.canceled) {
         toast('error', '无法打开项目', result.error ?? '项目文件无法读取。')
@@ -225,58 +229,36 @@ export default function App() {
 
   function requestOpenProject() {
     if (module !== 'datapack') return
-    if (dirty) {
-      setConfirm({
-        title: '替换当前未保存的项目？',
-        message: '当前项目有尚未保存到项目文件的修改。打开另一个项目会丢弃这些修改；想保留它们，请先取消并点击“保存”。',
-        confirmLabel: '放弃修改并打开项目',
-        danger: true,
-        onConfirm: openProjectNow
-      })
-    } else void openProjectNow()
+    void openProjectNow()
   }
 
   function requestNewProject() {
     if (module !== 'datapack') return
-    const create = () => {
-      startNewProject()
-      toast('info', '已创建空白项目', '左侧点击“新建第一个配方”，或从右侧预览先查看 pack.mcmeta。')
-    }
-    if (dirty) {
-      setConfirm({
-        title: '新建空白项目？',
-        message: '当前项目有尚未保存到项目文件的修改。新建会丢弃这些修改；想保留它们，请先取消并点击“保存”。',
-        confirmLabel: '放弃修改并新建',
-        danger: true,
-        onConfirm: create
-      })
-    } else create()
+    startNewProject()
+    toast('info', '已创建空白数据包实例', '旧实例仍保留在顶部页签中。')
   }
 
   function useImportedProject(imported: Project) {
-    replaceProject(imported, { saved: false, path: null })
+    createInstance(imported, { saved: false, path: null })
     const info = imported.imported
     const skipped = info?.skipped.length ?? 0
     toast('success', `已导入「${info?.sourceName ?? imported.name}」`, `读取到包格式 ${info ? packMetaFormatText(info.meta) : '未知'}，载入 Java ${imported.version}：${imported.recipes.length} 个配方、${projectFunctions(imported).length} 个函数可编辑${skipped > 0 ? `，${skipped} 个条目原样保留` : ''}。`)
   }
 
-  async function handleImportChoice(kind: 'folder' | 'zip'): Promise<{ ok: boolean; error?: string; canceled?: boolean }> {
+  async function handleImportChoice(kind: 'project' | 'folder' | 'zip'): Promise<{ ok: boolean; error?: string; canceled?: boolean }> {
     try {
+      if (kind === 'project') {
+        const opened = await window.studio.openProject()
+        if (!opened.ok) return { ok: false, error: opened.error, canceled: opened.canceled }
+        createInstance(opened.project, { saved: true, path: opened.path, savedAt: new Date().toISOString() })
+        setImportOpen(false)
+        toast('success', `已导入工程「${opened.project.name}」`, opened.path)
+        return { ok: true }
+      }
       const result = await window.studio.importDataPack(kind)
       if (!result.ok) return { ok: false, error: result.error, canceled: result.canceled }
-      if (dirty) {
-        setImportOpen(false)
-        setConfirm({
-          title: '放弃当前修改并导入？',
-          message: `已成功读取「${result.project.imported?.sourceName ?? result.project.name}」的 pack.mcmeta，可以载入工作台。但当前项目有尚未保存的修改，继续会丢弃它们；想保留当前项目请先取消并保存。`,
-          confirmLabel: '放弃修改并导入',
-          danger: true,
-          onConfirm: () => useImportedProject(result.project)
-        })
-      } else {
-        setImportOpen(false)
-        useImportedProject(result.project)
-      }
+      setImportOpen(false)
+      useImportedProject(result.project)
       return { ok: true }
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : '导入时发生未知错误，请重试。' }
@@ -297,6 +279,29 @@ export default function App() {
         toast('success', '已删除配方', label)
       }
     })
+  }
+
+  function requestCloseInstance(id: string) {
+    const state = useStudio.getState()
+    if (state.instances.length <= 1) {
+      toast('info', '至少保留一个实例', '关闭最后一个页签会新建空白实例；如需继续，请先新建另一个数据包实例。')
+      return
+    }
+    const instance = state.instances.find((item) => item.id === id)
+    if (!instance) return
+    const dirty = id === state.activeInstanceId ? state.revision !== state.savedRevision : instance.revision !== instance.savedRevision
+    const close = () => useStudio.getState().closeInstance(id)
+    if (dirty) {
+      setConfirm({
+        title: '关闭未保存的数据包实例？',
+        message: `实例“${instance.project.name || '未命名数据包'}”有尚未保存的修改，关闭页签会丢弃这些修改；想保留它们，请先取消并保存。`,
+        confirmLabel: '放弃修改并关闭',
+        danger: true,
+        onConfirm: close
+      })
+    } else {
+      close()
+    }
   }
 
   async function handleConfirm() {
@@ -323,7 +328,7 @@ export default function App() {
   }
 
   function triggerExport(mode?: 'folder' | 'zip') {
-    if (module === 'assistant') return
+    if (module === 'assistant' || plannedModule) return
     if (module === 'datapack') openDataPackExport(mode)
     else openModuleExport(mode ?? 'zip')
   }
@@ -373,18 +378,19 @@ export default function App() {
         statusKind={statusKind}
         exportLabel={exportLabel}
         showDataPackActions={module === 'datapack'}
-        showExport={module !== 'assistant'}
+        showExport={!compactModule && module !== 'assistant'}
         onNew={requestNewProject}
         onOpen={requestOpenProject}
         onImport={() => setImportOpen(true)}
         onSave={() => void saveProject()}
         onExport={() => triggerExport('zip')}
       />
-      <div className={`body-grid ${module === 'assistant' ? 'assistant-only' : module === 'datapack' ? 'with-subnav' : 'module-only'}`}>
+      {module === 'datapack' && <DataPackTabs onClose={requestCloseInstance} />}
+      <div className={`body-grid ${compactModule ? 'planned-only' : module === 'assistant' ? 'assistant-only' : module === 'datapack' ? 'with-subnav' : 'module-only'}`}>
         <ModuleRail activeVersion={activeVersion} />
         {module === 'datapack' && <Sidebar validation={validation} />}
         <main className="main-column">
-          {(module === 'datapack' || module === 'resourcepack') && <AssetStatusNotice version={activeVersion} />}
+          {module === 'datapack' && <AssetStatusNotice version={activeVersion} />}
           {project.imported && module === 'datapack' && <ImportedBanner project={project} />}
           {module === 'datapack' && view === 'recipes' && (
             activeRecipe ? (
@@ -407,10 +413,8 @@ export default function App() {
           {module === 'datapack' && view === 'namespaces' && <NamespacesView />}
           {module === 'datapack' && view === 'functions' && <FunctionsView validation={validation} />}
           {module === 'datapack' && view === 'settings' && <SettingsView errorsByPath={globalErrorsByPath} />}
-          {module === 'datapack' && view === 'extensions' && <ExtensionsView />}
-          {module === 'resourcepack' && <ResourcePackWorkspace project={resourceProject} issues={resourceIssues} onExport={(mode) => openModuleExport(mode)} />}
-          {module === 'plugin' && <PluginWorkspace project={pluginProject} issues={pluginIssues} onExport={(mode) => openModuleExport(mode)} onReset={resetPluginProject} />}
-          {module === 'mod' && <ModWorkspace project={modProject} issues={modIssues} fileCount={moduleOutput?.files.length ?? 0} onExport={(mode) => openModuleExport(mode)} onReset={resetModProject} />}
+          {module === 'extensions' && <ExtensionsView />}
+          {plannedModule && <PlannedWorkspace module={module} />}
           {module === 'assistant' && <AIAssistantWorkspace />}
         </main>
         {module === 'datapack' ? (
@@ -422,7 +426,7 @@ export default function App() {
             onTab={setPreviewTab}
             onExport={openDataPackExport}
           />
-        ) : moduleOutput ? (
+        ) : !plannedModule && moduleOutput ? (
           <ModulePreview
             kindLabel={moduleOutput.kindLabel}
             files={moduleOutput.files}
