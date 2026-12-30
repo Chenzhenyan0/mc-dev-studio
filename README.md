@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🎮 MC Dev Studio
+<h1>🎮 MC Dev Studio</h1>
 
-### Minecraft Java 版 · 一体化开发工坊
+<h3>Minecraft Java 版 · 一体化开发工坊</h3>
 
-**数据包配方 · 函数与标签 · 实例页签 · 扩展工坊 · AI 助手**
+<p><strong>数据包配方 · 函数与标签 · 实例页签 · 扩展工坊 · AI 助手</strong></p>
 
 [![Version](https://img.shields.io/badge/version-0.5.3-2f7d61?style=flat-square)](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-1f6feb?style=flat-square)](#下载与安装)
@@ -71,13 +71,9 @@
 
 ## 工程实力
 
-<div align="center">
-
 | **53** | **1,699** | **94** | **11** | **115** | **13,800+** |
 |---|---:|---:|---:|---:|---:|
 | Java 正式版档案 | 原版物品目录 | 单元/集成测试 | E2E 步骤 | 工程文件 | 代码行数 |
-
-</div>
 
 ### 技术栈
 
