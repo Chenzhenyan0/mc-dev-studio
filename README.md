@@ -1,84 +1,320 @@
-# MC Dev Studio · Minecraft Java 版一体化开发工坊 0.5.3
+<div align="center">
 
-面向 Minecraft **Java 版**开发者的 Windows 桌面工具。当前可用的是数据包工作台（含函数与标签）、扩展工坊和 AI 助手；资源包、服务端插件、模组工程工作台显示“规划中，暂不提供服务”。
+# 🎮 MC Dev Studio
 
-- **数据包**：1.13–26.4.1 全正式版档案，可视化生成有序/无序合成配方、函数与标签，并支持多实例页签。
-- **资源包（规划中，暂不提供服务）**：读取本机官方客户端真实原版贴图，替换 PNG 并导出资源包。
-- **服务端插件（规划中，暂不提供服务）**：生成 Paper / Spigot 的 Gradle 插件工程。
-- **模组（规划中，暂不提供服务）**：生成 Fabric、Forge、NeoForge、Quilt 四种加载器工程。
-- **AI 助手**：接入用户自己配置的 OpenAI 兼容模型服务，读取当前工作台文本上下文，提供中文开发建议。
+### Minecraft Java 版 · 一体化开发工坊
 
-数据包编辑与导出可离线使用。主动下载客户端素材、调用 AI 服务时需要网络。物品图标不内置、不自绘：软件从本机已安装的官方 Minecraft 客户端 jar 读取真实材质与模型引用。
+**数据包配方 · 函数与标签 · 实例页签 · 扩展工坊 · AI 助手**
 
-![0.5.3 配方工作台](docs/screenshots/v0.5.3/workspace.png)
+[![Version](https://img.shields.io/badge/version-0.5.3-2f7d61?style=flat-square)](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-1f6feb?style=flat-square)](#下载与安装)
+[![Electron](https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square)](https://www.electronjs.org/)
+[![Tests](https://img.shields.io/badge/tests-94%20passing-2f7d61?style=flat-square)](docs/VERIFICATION.md)
+[![Release](https://img.shields.io/github/v/release/Chenzhenyan0/mc-dev-studio?style=flat-square&color=2f7d61)](https://github.com/Chenzhenyan0/mc-dev-studio/releases/latest)
 
-### 0.5.3 操作变化
+</div>
 
-- 配方列表可按命名空间、配方名或产物 ID 过滤，Enter 打开首项，Esc 清除筛选。物品库可直接拖至材料格和产物格，保留原来的点击填入操作。
-- 点击实例栏右侧的“收起预览”扩大编辑区，点击“展开预览”恢复。实例页签和预览页签支持左右键与 Home / End；复制按钮只在成功后显示勾选反馈。
-- 扩展工坊可搜索工具并进入对应工作台；系统“减少动态效果”设置会关闭滑动和弹性过渡。工程格式不变。
+---
 
-其他界面：[函数与标签](docs/screenshots/v0.5.3/functions.png) · [扩展工坊](docs/screenshots/v0.5.3/extensions.png) · [AI 助手](docs/screenshots/v0.5.3/ai-assistant.png)
+> **当前可用**：数据包工作台、扩展工坊、AI 助手
+>
+> **规划中，暂不提供服务**：资源包工作台、服务端插件工作台、模组工程工作台
+>
+> **最新版本**：`v0.5.3`（Windows x64，自签名发行包）
+>
+> **开发者**：陈真研（Chen_Zhenyan）
 
-界面动效参考 [Seokwoooo/lucian-uxui](https://github.com/Seokwoooo/lucian-uxui)，详见 [六项参考与 MIT 许可](docs/LUCIAN-NOTICE.txt)。
+---
 
-## 1. 工作台
+## 目录
 
-以下标为“规划中”的章节描述目标能力和源码中的实验实现，当前桌面版不提供这些工作台的生成或导出功能。
+- [项目简介](#项目简介)
+- [界面预览](#界面预览)
+- [功能总览](#功能总览)
+- [数据包工作台](#数据包工作台)
+- [函数与标签](#函数与标签)
+- [实例页签与数据包导入](#实例页签与数据包导入)
+- [AI 助手](#ai-助手)
+- [0.5.3 更新内容](#053-更新内容)
+- [下载与安装](#下载与安装)
+- [快速开始](#快速开始)
+- [使用流程](#使用流程)
+- [版本与格式支持](#版本与格式支持)
+- [安全与隐私](#安全与隐私)
+- [测试与验收](#测试与验收)
+- [项目结构](#项目结构)
+- [文档导航](#文档导航)
+- [已知限制与路线图](#已知限制与路线图)
+- [常见问题](#常见问题)
+- [版本历史](#版本历史)
+- [开发者与声明](#开发者与声明)
 
-### 数据包工作台
+---
+
+## 项目简介
+
+**MC Dev Studio** 是一款面向 Minecraft **Java 版**开发者的 Windows 桌面工具。目标是把数据包、资源包、服务端插件、模组工程和 AI 辅助开发放进同一个中文界面里，让开发者不用在多个命令行和编辑器之间来回切换。
+
+当前版本聚焦**数据包开发**：
+
+- 🧱 **可视化配方编辑**：有序合成 / 无序合成，3×3 工作台，实时 JSON 预览与 Schema 校验。
+- ⚡ **函数与标签**：`.mcfunction` 编辑、`load` / `tick` 函数标签、宏与优化提醒。
+- 🗂️ **多实例页签**：像浏览器一样同时打开多个数据包，切换不丢状态。
+- 📦 **完整导入导出**：支持 `.mcstudio` 工程、完整数据包文件夹或 ZIP；未知文件原样保留。
+- 🤖 **AI 助手**：接入任意 OpenAI 兼容服务，读取当前工作台文本上下文并给出中文开发建议。
+- 🧩 **扩展工坊**：统一展示可用与规划中的模块，并可直接搜索进入对应工作台。
+
+数据包编辑与导出可完全离线使用；只有主动下载原版客户端素材、调用 AI 服务时才需要联网。物品图标不内置、不自绘，软件从本机已安装的官方 Minecraft 客户端 jar 读取真实材质与模型引用。
+
+---
+
+## 界面预览
+
+| 配方工作台 | 函数与标签 |
+|---|---|
+| ![配方工作台](docs/screenshots/v0.5.3/workspace.png) | ![函数与标签](docs/screenshots/v0.5.3/functions.png) |
+| **AI 助手** | **扩展工坊** |
+| ![AI 助手](docs/screenshots/v0.5.3/ai-assistant.png) | ![扩展工坊](docs/screenshots/v0.5.3/extensions.png) |
+
+> 界面动效参考 [Seokwoooo/lucian-uxui](https://github.com/Seokwoooo/lucian-uxui)，六项参考与 MIT 许可见 [docs/LUCIAN-NOTICE.txt](docs/LUCIAN-NOTICE.txt)。
+
+---
+
+## 功能总览
+
+| 模块 | 状态 | 说明 |
+|---|---|---|
+| **数据包工作台** | ✅ 可用 | 有序/无序合成配方、全版本档案、实时校验、文件夹与 ZIP 导出 |
+| **函数与标签** | ✅ 可用 | `.mcfunction` 编辑、`load` / `tick` 标签、注释/宏/目录规则校验 |
+| **实例页签** | ✅ 可用 | 多数据包并行打开、切换保留未保存状态、关闭前确认 |
+| **数据包导入** | ✅ 可用 | `.mcstudio` 工程、完整数据包文件夹或 ZIP，未知内容无损保留 |
+| **扩展工坊** | ✅ 可用 | 左侧模块栏入口，搜索扩展并打开对应工作台 |
+| **AI 助手** | ✅ 可用 | OpenAI 兼容服务、模型列表、上下文对话、429/5xx 自动重试 |
+| **资源包工作台** | 🧭 规划中 | 规划提供原版贴图读取、PNG 替换与资源包导出 |
+| **服务端插件工作台** | 🧭 规划中 | 规划生成 Paper / Spigot Gradle 工程与 `plugin.yml` |
+| **模组工程工作台** | 🧭 规划中 | 规划生成 Fabric / Forge / NeoForge / Quilt 工程 |
+
+> 三个规划中工作台在侧栏中保留入口，点击会显示「规划中，暂不提供服务」；当前不提供生成或导出。
+
+---
+
+## 数据包工作台
+
+### 配方编辑
 
 - 有序合成 `minecraft:crafting_shaped` 与无序合成 `minecraft:crafting_shapeless`。
-- **Java 1.13–26.4.1 共 53 个正式版**的独立版本档案；完整矩阵见 [docs/version-matrix.md](docs/version-matrix.md)。
-- 按版本自动切换：配方目录（1.21 前为 `recipes/`，1.21+ 为 `recipe/`）、材料写法（1.21.2+ 为字符串）、结果写法（1.20.5+ 为 `{id,count}`）和 `pack.mcmeta` 格式。
-- 3×3 可视化工作台、物品中文名/英文 ID 搜索、自动裁剪空行空列、配方书分类/分组、新手字段解释。
-- 实时 JSON 预览与中文错误提示；导出前按所选版本 Schema 再校验。
-- 导入文件夹/ZIP，读取 `pack.mcmeta`，识别版本；无法表单化的配方和未知文件原样保留。
-- 导入时兼容读取 `pack_format`、`min_format`/`max_format` 与 `supported_formats` 兼容范围。
-- 命名空间管理、本地 `.mcstudio` 项目保存/打开、文件夹与 ZIP 导出。
-- **函数与标签**：编辑 `.mcfunction` 函数文件，支持 `#` 注释、`$` 宏与参数校验、`load`/`tick` 函数标签；Java 1.21 前后自动切换 `function`/`functions` 目录。
-- **实例页签**：顶部可同时打开多个数据包实例，切换/关闭时保留各自的未保存状态。
-- **导入数据包**：支持本软件 `.mcstudio` 工程文件、完整数据包文件夹或 ZIP。
+- **Java 1.13–26.4.1 共 53 个正式版**的独立版本档案，每个小版本独立配置。
+- 3×3 可视化工作台、物品中文名/英文 ID 搜索、自动裁剪空行空列。
+- 物品库可直接**拖放**到材料格或产物格，也保留点击填入操作。
+- 配方列表支持按**命名空间、配方名或产物 ID** 过滤；`Enter` 打开首项，`Esc` 清除筛选。
+- 配方书分类、分组、解锁提示；新手字段说明与中文错误提示。
+- 实时 JSON 预览；导出前按当前版本 Schema 再次校验。
 
-### 资源包工作台（规划中，暂不提供服务）
+### 按版本自动切换
 
-- **真实原版材质**：从本机 `.minecraft/versions/*/*.jar` 读取官方 `assets/minecraft/textures` 与模型 JSON，按模型链解析纹理，不猜测贴图。
-- 可在左下角选择官方客户端 jar，或从 Mojang 官方源 / BMCLAPI 镜像源在线下载（下载前确认来源，镜像不可用时自动回退官方源）；也支持环境变量 `MC_STUDIO_MINECRAFT_DIR` 指向自定义游戏目录。
-- 物品选择后自动以原版贴图作底稿，再导入自己的 PNG 替换。
-- **1.13–26.4.1 全部 53 个正式版**的资源包格式与模型目录规则：
-  - 1.21.3 及以前：`assets/minecraft/models/item/<物品>.json`；
-  - 1.21.4 起：`assets/minecraft/items/<物品>.json` item definition + 自定义模型和贴图。
-- 支持 `pack.png`、命名空间、文件夹与 ZIP 导出。
+不同 Java 版本使用不同的数据包目录与字段写法，软件按所选版本自动生成：
 
-### 服务端插件工作台（规划中，暂不提供服务）
+| 内容 | 版本分界 |
+|---|---|
+| 配方目录 | 1.21 前 `recipes/`；1.21 起 `recipe/` |
+| 材料写法 | 1.21.2 起字符串；更早为对象写法 |
+| 结果写法 | 1.20.5 起 `{id, count}`；更早为 `{item, count}` |
+| `pack.mcmeta` | 1.21.9+ 写 `pack_format + min_format + max_format`；旧版写整数 `pack_format` |
+| 函数目录 | 1.21 前 `functions/`；1.21 起 `function/` |
 
-- **Paper / Spigot** 两种目标，生成 Java Gradle 工程。
-- 生成 `build.gradle`、`settings.gradle`、`gradle.properties`、`plugin.yml`、`JavaPlugin` 主类、命令骨架和 README。
-- Paper 目标支持 1.17–1.21.11 的有效 `paper-api` 坐标；Spigot 目标支持 1.13–1.21.11。
-- 自动按目标版本的官方 Java 要求生成 Java toolchain 与 `api-version`；生成源码工程不自动构建，也不下载依赖。
-- 文件夹/ZIP 导出，文件校验通过后写盘。
+### 导入与导出
 
-### 模组工程工作台（规划中，暂不提供服务）
+- 导入数据包文件夹或 ZIP；读取 `pack.mcmeta` 并识别 Java 版本。
+- 兼容读取 `pack_format`、`min_format` / `max_format` 与 `supported_formats` 兼容范围。
+- 无法表单化的配方、函数、标签和其他文件按原始字节保留，导出时不丢失。
+- 支持文件夹导出与 ZIP 导出；导出前主进程再次校验。
+- 命名空间管理；本地 `.mcstudio` 项目保存、打开与另存。
 
-| 加载器 | 生成内容 | 档案 |
-|---|---|---|
-| Fabric | `fabric.mod.json`、`ModInitializer`、Fabric Loom | 1.21.1 / 1.21.11 |
-| Forge | `META-INF/mods.toml`、`@Mod` 入口、ForgeGradle 7 | 1.21.1 / 1.21.11 |
-| NeoForge | `META-INF/neoforge.mods.toml`、`@Mod` 入口、ModDevGradle | 1.21.1 / 1.21.11 |
-| Quilt | `quilt.mod.json`、`PreLaunchEntrypoint`、Quilt Loom | 1.21.1 / 1.21.11 |
+---
 
-所有版本坐标、模板结构均按加载器官方 MDK/元数据核对，详见 [docs/source-project-templates.md](docs/source-project-templates.md)。生成器输出可继续开发的源码工程，不包含 Gradle wrapper；首次构建需要 JDK 21、对应 Gradle 版本和网络。
+## 函数与标签
 
-### AI 助手
+在数据包侧栏进入 **函数与标签**，即可编辑 `.mcfunction` 文件并生成函数标签：
 
-- 支持任意 OpenAI 兼容 Chat Completions 服务：填写 `Base URL`、`模型名称`、`API Key`。
-- 填写 `Base URL` 与 `API Key` 后可一键“获取模型列表”，软件从服务端 `/models` 接口自动拉取模型 ID 并支持在模型选择面板中搜索选择；也可手动输入模型名。
-- 可选附带数据包、资源包、插件或模组工作台的当前文本上下文和校验错误；不发送图片二进制或本机路径。
-- 一键连接测试，错误以中文显示；AI 只给出建议，不会直接改写文件或执行游戏/服务端操作。
+- 支持 `#` 注释、行末 `\` 续行、`$` 宏行与 `$(名称)` 参数校验。
+- 验证命令不能带前导 `/`，每行一条命令。
+- 可把函数加入 `load`（加载时执行）或 `tick`（每刻执行）标签。
+- 自动按版本生成目录：`data/<命名空间>/function/` 或旧版 `functions/`。
+- 内置数据包优化提醒：`tick` 中未加 `type=` 的 `@e` 选择器、实体 NBT 操作、`schedule` 用法、宏参数超过 8 个等。
+- 函数也与项目一起保存，并在导出时写入数据包。
 
-## 2. 版本与格式核验
+```mcfunction
+# 加载时向所有玩家问好
+say 欢迎来到服务器！
 
-完整全版本表格见 [docs/version-matrix.md](docs/version-matrix.md)。重点版本：
+# 示例：每刻让所有玩家轻微上浮（仅演示，注意 tick 性能）
+execute as @a at @s run tp @s ~ ~0.5 ~
+```
+
+---
+
+## 实例页签与数据包导入
+
+### 实例页签
+
+数据包工作台顶部提供类似浏览器的实例页签：
+
+- 可同时打开多个数据包实例。
+- 切换页签时保留各实例的项目内容、当前配方/函数、预览页签与未保存状态。
+- 关闭有未保存修改的页签会弹出确认。
+- 支持“新建实例”、从工程文件导入、从完整数据包导入。
+
+### 导入数据包
+
+数据包工作台支持三种导入来源：
+
+1. **`.mcstudio` 工程文件**：恢复本软件保存的完整项目。
+2. **完整数据包文件夹**：读取 `pack.mcmeta`、配方、函数与标签。
+3. **完整数据包 ZIP**：支持根目录直接是 `pack.mcmeta`，也支持 ZIP 内只有一层数据包文件夹。
+
+导入后自动新增实例页签；无法解析的内容按原样保留。
+
+---
+
+## AI 助手
+
+### 能力
+
+- 支持任意 **OpenAI 兼容 Chat Completions** 服务。
+- 填写 `Base URL`、`模型名称`、`API Key` 后可一键「获取模型列表」，从服务端 `/models` 拉取模型并可搜索选择，也支持手动输入模型名。
+- 可附带当前数据包/工作台的文本上下文与校验错误，获得中文开发建议。
+- 一键连接测试；遇到 `429 / 500 / 502 / 503 / 504` 指数退避自动重试，并遵循 `Retry-After`。
+- AI 只给出建议，不直接改写文件，也不执行游戏/服务端操作。
+
+### 配置步骤
+
+1. 进入左侧 **AI 助手**。
+2. 填写 `Base URL`（例如 `https://api.openai.com/v1`、`https://api.deepseek.com/v1`，也可填完整的 `.../chat/completions` 地址）。
+3. 点击「获取模型列表」选择模型，或手动填写模型名称。
+4. 填写自己的 `API Key`，点击「保存并测试」。
+5. 连接成功后即可发送问题。
+
+### 密钥安全
+
+API Key 只通过 IPC 交给 Electron 主进程，主进程使用 `safeStorage`（Windows DPAPI）加密保存到应用 `userData/ai-config.json`；渲染进程只能看到「是否已配置」，无法读取明文。密钥不会写入项目文件、导出工程、日志或网络响应。若系统加密不可用，密钥只保留在本次应用会话，重启后需要重新输入。完整协议见 [docs/AI-ASSISTANT.md](docs/AI-ASSISTANT.md)。
+
+---
+
+## 0.5.3 更新内容
+
+- 配方列表支持按命名空间、配方名或产物 ID 过滤；`Enter` 打开首项，`Esc` 清除筛选。
+- 物品库可直接拖至材料格和产物格，保留原来的点击填入操作。
+- 实例栏支持「收起预览 / 展开预览」，扩大编辑区。
+- 实例页签与预览页签支持左右键与 `Home` / `End` 导航。
+- 复制按钮只在成功后显示勾选反馈。
+- 扩展工坊支持搜索工具并进入对应工作台。
+- 系统启用「减少动态效果」时自动关闭滑动和弹性过渡。
+- 工程格式保持不变；发行包使用本地自签名证书，应用 exe 与 NSIS 安装包均已签名。
+
+---
+
+## 下载与安装
+
+### 最新发行版：v0.5.3
+
+前往 [GitHub Releases · v0.5.3](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3) 下载：
+
+| 文件 | 大小（字节） | SHA-256（前 16 位） | 说明 |
+|---|---:|---|---|
+| `MC Dev Studio Setup 0.5.3.exe` | 125,769,336 | `6F1E39CEF282D243` | NSIS 安装包（已签名） |
+| `MC Dev Studio-0.5.3-win.zip` | 159,569,826 | `AEC8AC828E1A7A7C` | 便携版 ZIP（已签名，解压即用） |
+| `MC Dev Studio-0.5.3-source.zip` | 932,127 | `087B14FF517DBF65` | 源码包（不含依赖与构建产物） |
+| `MC Dev Studio - Chen_Zhenyan.cer` | 842 | `51F7E82B31264DE4` | 自签名公钥证书 |
+| `SHA256SUMS.txt` | 386 | — | 完整校验清单 |
+
+完整 SHA-256 以 Release 页面的 `SHA256SUMS.txt` 与 `docs/VERIFICATION.md` 为准。
+
+### 选择哪种包？
+
+- **普通使用 / 需要桌面快捷方式**：下载 `Setup` 安装包，按向导安装。
+- **免安装 / 便携使用**：下载 `win.zip`，**完整解压**到新目录后运行其中的 `MC Dev Studio.exe`；不要只复制单个 EXE。
+- **源码开发 / 自行构建**：下载 `source.zip`，按[快速开始](#快速开始)构建。
+
+### 系统要求
+
+- Windows 10 / 11 x64
+- 安装版运行不需要 Node.js；源码开发需要 Node.js ≥ 22.13、npm ≥ 10
+- 资源包真实材质需要本机 Java 版客户端（当前工作台为规划中）
+- AI 助手需要你自己的 OpenAI 兼容 API 服务
+
+### 关于代码签名
+
+发行包使用本地生成的**自签名代码签名证书**（`CN=Chen_Zhenyan, O=Chen_Zhenyan, C=CN`）。证书未导入系统信任根时，Windows SmartScreen 可能提示未知发布者；可在核对 `SHA256SUMS.txt` 后决定是否信任随包 `.cer`。软件不会自动把证书装入系统信任根，商业 CA 签名未做。
+
+---
+
+## 快速开始
+
+### 直接使用
+
+1. 下载并解压/安装 `v0.5.3` 发行包。
+2. 启动 **MC Dev Studio**。
+3. 在左侧「数据包」中开始编辑；可从示例项目「紫晶工坊」体验配方工作台。
+4. 导出数据包后，把 `pack.mcmeta` 与 `data/` 放入存档的 `datapacks/` 目录，在游戏内执行 `/reload` 验证。
+
+### 从源码构建
+
+```powershell
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm run e2e
+npm start
+```
+
+开发模式：
+
+```powershell
+npm run dev
+```
+
+> `npm start` 与 `npm run dev` 都会先清理可能存在的 `ELECTRON_RUN_AS_NODE` 环境变量，再启动 Electron。
+
+打包（生成临时自签名证书并写入 `release/`）：
+
+```powershell
+npm run dist
+```
+
+---
+
+## 使用流程
+
+```text
+1. 新建 / 导入数据包项目
+        │
+        ▼
+2. 在「配方工作台」编辑有序 / 无序合成配方
+   · 搜索物品、点击或拖放材料到 3×3 工作台
+   · 选择产物与数量，实时查看 JSON 预览
+        │
+        ▼
+3. 在「函数与标签」编写 .mcfunction
+   · 勾选 load / tick 标签
+   · 查看校验与优化提醒
+        │
+        ▼
+4. 在「数据包设置」选择目标 Minecraft 版本
+   · 自动切换目录、字段与 pack.mcmeta 写法
+        │
+        ▼
+5. 预览并导出文件夹 / ZIP
+        │
+        ▼
+6. 放入存档 datapacks/，在游戏内 /reload 验证
+```
+
+---
+
+## 版本与格式支持
+
+完整逐版本矩阵见 [docs/version-matrix.md](docs/version-matrix.md)，格式来源说明见 [docs/minecraft-format-verification.md](docs/minecraft-format-verification.md)。
 
 | Java 正式版 | 数据包格式 | 资源包格式 |
 |---|---:|---:|
@@ -96,111 +332,198 @@
 | 26.2 | 107.1 | 88.0 |
 | 26.4 / 26.4.1 | 129.0 | 104.0 |
 
-全版本逐项（含 `world_version`、Java 要求和格式来源）在 [docs/version-matrix.md](docs/version-matrix.md)。
-
 核验命令：
 
 ```powershell
 npm run verify:versions
 ```
 
-脚本从 Mojang 官方清单读取 53 个正式版，能取到 `version.json` 的客户端 jar 直接读取，旧版本用 mcmeta 官方摘要交叉核验；1.13 三个版本按 Wiki 表固定。详细证据见 [docs/minecraft-format-verification.md](docs/minecraft-format-verification.md)。
+脚本从 Mojang 官方清单读取 53 个正式版：1.17+ 直接读取客户端 jar 的 `version.json`；1.14–1.16.5 使用官方 mcmeta 摘要交叉核验；1.13 三个版本按 Wiki 表固定。
 
-## 3. AI 助手配置
+> 0.5.3 的验证记录以源码构建、单元测试与 Electron E2E 为准；53/53 在线版本核验沿用既有记录，发布前未重新联网重检。
 
-1. 进入左侧 **AI 助手**。
-2. 填写：
-   - `Base URL`：例如 `https://api.openai.com/v1`、`https://api.deepseek.com/v1`，也可以填完整的 `.../chat/completions` 地址；
-   - `模型名称`：可点“获取模型列表”从服务端自动拉取并打开模型选择面板，例如 `deepseek-chat`、`gpt-4o-mini` 或你的兼容服务模型名；也可手动填写；
-   - `API Key`：用户自己的密钥，不是软件内置额度。
-3. 点“保存并测试”，成功后可发送问题。对话只发送当前选中的工作台文本上下文和最近消息。
+---
 
-### 密钥安全边界
+## 安全与隐私
 
-API Key 只通过 IPC 交给 Electron 主进程，主进程使用 `safeStorage`（Windows DPAPI）加密保存到应用 `userData/ai-config.json`；渲染进程只能看到“是否已配置”，不能读取明文，密钥不会写入项目文件、导出工程、日志或网络响应。若系统加密不可用，密钥只保留在本次应用会话，重启后需要重新输入。完整协议、上下文边界与失败处理见 [docs/AI-ASSISTANT.md](docs/AI-ASSISTANT.md)。
+- **本地优先**：数据包编辑与导出在本地完成；项目与导出物只写入你选择的路径。
+- **AI 密钥保护**：只保存在主进程的加密存储；渲染进程和导出文件中不包含 API Key。
+- **无内置额度**：软件不内置 API Key，AI 服务由用户自行配置，费用与隐私政策由对应服务提供方决定。
+- **导入安全**：拒绝路径穿越、危险条目与超过大小上限的压缩包；单包有文件数、大小与解压体积限制。
+- **无损承诺**：无法转成表单的配方、函数、标签与其他文件按原始字节保留。
+- **自签名说明**：发行包只使用本地自签名证书，分发时附带公钥 `.cer`；不静默安装根证书，不宣称绕过 SmartScreen。
 
-## 4. 环境、安装与启动
+---
 
-- Windows 10/11 x64
-- Node.js ≥ 22.13、npm ≥ 10（开发/构建/测试需要；安装包运行不需要）
-- 物品材质可从本机 Java 版客户端读取，也可以手动选择官方客户端 `.jar`
-- AI 助手需要用户自己的 OpenAI 兼容 API 服务
-- 模组/插件工程首次构建需要对应 JDK、Gradle 与网络
+## 测试与验收
 
 ```powershell
-npm ci
-npm run build
-npm start
+npm run typecheck     # tsc --noEmit
+npm test              # 11 个测试文件、94 项
+npm run build         # 主进程 / 预加载 / 渲染器
+npm run e2e           # 真实 Electron 窗口端到端测试
 ```
 
-开发：
+0.5.3 签名发行包的最终验收结果：
 
-```powershell
-npm run dev
-```
+- `npm run typecheck`：0 errors
+- `npm test`：11 个测试文件、94 项通过
+- `npm run build`：通过；`app.asar` 内渲染层 JS/CSS 与构建产物 SHA-256 一致
+- 签名后的**便携版** EXE：11 步 E2E 通过，`pageErrors=[]`、`consoleErrors=[]`
+- 签名后的**安装版** EXE：静默安装退出码 `0`；版本资源 `0.5.3`；11 步 E2E 通过；静默卸载退出码 `0`
+- E2E 覆盖：首屏材质与预览、紧凑布局、预览折叠、筛选、导入与实例页签、保存重开、函数与 tick 标签、文件夹/ZIP 回读、未知文件保留、拖放、规划工作台、扩展工坊、本地模拟 AI
 
-`npm start` 和 `npm run dev` 都会清理可能存在的 `ELECTRON_RUN_AS_NODE` 环境变量，再启动 Electron。
+完整验收记录与截图证据见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
-## 5. 测试与打包
+> **未验证项**：未在真实 Minecraft 中加载生成的数据包或执行函数/命令；真实第三方 AI 未持凭据联网验收；插件/模组真实编译与游戏内加载不在当前范围。
 
-```powershell
-npm run typecheck
-npm test
-npm run build
-npm run e2e
-```
+---
 
-当前验收情况见 [验证记录](docs/VERIFICATION.md)。Windows 发行文件命名如下：
-
-- `MC Dev Studio Setup 0.5.3.exe` — NSIS 安装包
-- `MC Dev Studio-0.5.3-win.zip` — 便携版 ZIP
-- `MC Dev Studio-0.5.3-source.zip` — 工程源码（不含依赖和构建产物）
-
-**0.5.3 发行包已使用本地自签名证书签名，并随包提供公钥证书 `MC Dev Studio - Chen_Zhenyan.cer`。** 请核对同目录 `SHA256SUMS.txt`；便携版需完整解压 ZIP 后运行其中的 `MC Dev Studio.exe`，不要只复制单个 EXE。未信任该自签名证书的电脑仍可能提示未知发布者，商业 CA 签名未做。
-
-开发时按上面的命令验证即可。`npm run dist` 会生成临时自签名证书，为应用 exe 与 NSIS 安装包签名并写入 `release/`；临时私钥在打包结束后删除。
-
-## 6. 游戏内 / 服务端手动验证
-
-当前版本可验证第 1 项。第 2–4 项供相应工作台开放后使用。
-
-1. **数据包**：将导出的 `pack.mcmeta` 与 `data/` 放入存档 `datapacks/`，执行 `/reload`、`/datapack list`；配方目录按导出时选择的版本应为 `recipes/`（1.21 前）或 `recipe/`（1.21+）。
-2. **资源包**：把导出的资源包放入 `.minecraft/resourcepacks/`，在游戏中启用，检查目标物品贴图是否为你的 PNG。
-3. **服务端插件**：使用目标 JDK + Gradle 构建，将 `build/libs/*.jar` 放入 Paper/Spigot 的 `plugins/`，重启服务器并测试生成的命令。
-4. **模组工程**：按加载器安装开发环境，构建后将 JAR 放入对应加载器环境，检查入口类日志。
-
-自动测试、Schema 和格式核验不能替代真实游戏/服务端加载。
-
-## 7. 已知限制
-
-- 数据包已实现工作台有序/无序合成与函数/标签编辑；熔炉、切石机、锻造、战利品表、进度编辑器仍为规划中。
-- 当前“全版本”覆盖 **1.13–26.4.1 的 53 个正式版**，默认新项目为 1.21.11（最稳妥的完整物品/配方档案），可在设置里切换到任意正式版；不含快照/预发布版。1.13 的格式号按 Wiki 表固定，旧客户端无 `version.json` 的版本由官方衍生摘要交叉核验。
-- 资源包只支持静态 PNG 物品贴图与模型覆盖；不处理动画 `.mcmeta`、方块状态、方块模型、音效、语言批量编辑。
-- 插件生成器生成源码工程，不自动安装 JDK/Gradle，不执行构建；Paper 有效坐标从 1.17 起，Spigot 从 1.13 起，26.x 插件 API 尚未纳入。
-- 模组生成器目前只提供 1.21.1/1.21.11 档案，覆盖 Fabric/Forge/NeoForge/Quilt；不含 Gradle wrapper，且本轮未在真实 Gradle/游戏中编译验证。Quilt 使用官方元数据中的 beta loader，标为实验性。
-- AI 助手调用的是用户配置的第三方服务；可用模型、计费、隐私政策和输出质量由该服务决定。软件不内置 API Key，也不把密钥发送给渲染进程。
-- 当前只生成 x64 NSIS 安装包和便携 ZIP，不提供 ARM64 或 Microsoft Store 版本；发行包使用本地自签名证书，不是商业 CA 签名版。
-- 游戏内 `/reload` 和实际配方、函数行为仍需按第 6 节手动验证。
-
-## 8. 目录结构
+## 项目结构
 
 ```text
-src/
+mc-dev-studio/
+├─ src/
+│  ├─ main/                  Electron 主进程
+│  │  ├─ index.ts            窗口与生命周期
+│  │  ├─ ipc.ts              IPC 入口
+│  │  ├─ archive.ts          文件夹 / ZIP 安全读写
+│  │  ├─ importer.ts         数据包与工程导入
+│  │  ├─ pack.ts             buildPack：生成最终数据包文件集合
+│  │  ├─ services.ts         导出 / 保存 / 打开服务
+│  │  ├─ aiClient.ts         OpenAI 兼容请求、重试与模型列表
+│  │  ├─ aiConfigStore.ts    API Key 加密存储
+│  │  └─ vanillaAssets.ts    本机官方客户端素材读取
+│  ├─ preload/               contextBridge API
+│  └─ renderer/              React 中文界面
+│     └─ src/
+│        ├─ App.tsx          根布局与模块路由
+│        ├─ store.ts         Zustand 状态与多实例页签
+│        ├─ styles.css       界面样式
+│        ├─ lucian.css       Lucian 动效与样式覆盖
+│        └─ components/      配方/函数/扩展/AI 等组件
 ├─ shared/
-│  ├─ domain/            数据包项目、配方编译、路径规则
-│  ├─ minecraft/         全版本档案、物品目录、pack.mcmeta、Schema
-│  ├─ modules/           资源包、插件、四加载器模组生成器
-│  └─ extensions/        模块注册表与扩展边界
-├─ main/                 Electron、IPC、文件/ZIP、原版贴图、AI Host
-├─ preload/              contextBridge API
-└─ renderer/             React 中文界面、六个模块入口、预览与状态
-tests/                   单元/集成测试 + 真实 Electron E2E（含 AI mock）
-scripts/                 启动器、全版本数据同步、版本核验、图标生成
-docs/                    版本矩阵、格式证据、验收记录、截图
+│  ├─ domain/                类型、路径、配方、函数、项目校验
+│  ├─ minecraft/             版本档案、pack.meta、Schema、物品目录
+│  ├─ modules/               资源包/插件/模组规划实现
+│  └─ extensions/            扩展工坊注册表
+├─ tests/                    单元/集成测试 + 真实 Electron E2E
+├─ scripts/                  启动、图标、版本数据核验、签名打包
+├─ docs/                     版本矩阵、格式证据、验收记录、截图
+├─ build/                    应用图标等打包资源
+├─ package.json
+├─ electron-builder.yml
+├─ electron.vite.config.ts
+├─ tsconfig.json
+└─ vitest.config.mts
 ```
 
 ---
 
-MC Dev Studio 是非官方社区工具，与 Mojang Studios / Microsoft 无隶属关系。Minecraft 是 Mojang Studios 的商标。
+## 文档导航
 
-开发者：陈真研（Chen_Zhenyan）。Copyright © 2026 Chen_Zhenyan (陈真研)。
+| 文档 | 内容 |
+|---|---|
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | 0.5.3 验收记录、签名与 E2E 结果 |
+| [docs/AI-ASSISTANT.md](docs/AI-ASSISTANT.md) | AI 助手配置、上下文边界、密钥存储与错误处理 |
+| [docs/version-matrix.md](docs/version-matrix.md) | Java 1.13–26.4.1 全部 53 个正式版的格式矩阵 |
+| [docs/minecraft-format-verification.md](docs/minecraft-format-verification.md) | 版本与格式来源、核验方法和证据 |
+| [docs/source-project-templates.md](docs/source-project-templates.md) | 插件/模组加载器模板与版本坐标核验 |
+| [docs/LUCIAN-NOTICE.txt](docs/LUCIAN-NOTICE.txt) | 界面动效参考与 MIT 许可声明 |
+| [docs/screenshots/v0.5.3/](docs/screenshots/v0.5.3/) | 0.5.3 界面截图 |
+
+---
+
+## 已知限制与路线图
+
+### 当前限制
+
+- 数据包工作台目前实现有序/无序合成配方与函数/标签编辑；熔炉、切石机、锻造、战利品表、进度、世界生成、结构、交易、环境属性仍是规划项。
+- 资源包、服务端插件、模组工程工作台当前为规划占位，不提供生成与导出。
+- 版本档案覆盖 **Java 1.13–26.4.1 的 53 个正式版**，默认新项目为 `1.21.11`；不含快照/预发布版。1.13 的格式号按 Wiki 表固定。
+- 资源包/插件/模组相关实现代码仍保留在源码中，供后续开放时使用；当前界面不启用。
+- AI 助手只给建议，不直接改写文件，也不执行游戏或服务端操作。
+- 仅生成 Windows x64 NSIS 安装包和便携 ZIP；不提供 ARM64、Microsoft Store 版本或商业代码签名。
+- 游戏内 `/reload`、资源包启用、插件与模组加载仍需按下方清单手动验证。
+
+### 后续方向
+
+- 扩展更多数据包内容类型：熔炉、切石机、锻造、战利品表、进度、世界生成、结构、交易、环境属性与更多配方类型。
+- 重新开放资源包贴图工作台、Paper / Spigot 插件工程与 Fabric / Forge / NeoForge / Quilt 模组工程工作台。
+- 持续完善函数编辑器的命令校验与优化提示。
+
+---
+
+## 常见问题
+
+<details>
+<summary><strong>为什么 Windows 提示「未知发布者」？</strong></summary>
+
+发行包使用本地自签名代码签名证书，证书未导入系统信任根时 Windows 会提示未知发布者。请先核对 `SHA256SUMS.txt` 与 Release 资产哈希；随包提供 `.cer` 公钥证书，可由你自行决定是否信任。软件不会自动安装根证书，也不是商业 CA 签名。
+</details>
+
+<details>
+<summary><strong>为什么便携版只复制单个 EXE 不能运行？</strong></summary>
+
+便携版 ZIP 中包含 Electron 运行时、`resources/app.asar`、本地化资源等文件。请完整解压 ZIP 后再运行目录里的 `MC Dev Studio.exe`，不要把单个 EXE 移到别处。
+</details>
+
+<details>
+<summary><strong>为什么物品图标显示为占位？</strong></summary>
+
+物品图标从你本机安装的官方 Minecraft Java 版客户端 jar 读取，不随软件分发。请在软件左下角「原版」入口选择客户端 jar；若本机已安装客户端，软件会自动查找 `.minecraft/versions/*/*.jar`。
+</details>
+
+<details>
+<summary><strong>API Key 保存在哪里？会发给渲染进程吗？</strong></summary>
+
+API Key 只通过 IPC 交给主进程，主进程用 `safeStorage`（Windows DPAPI）加密保存到应用 `userData/ai-config.json`；渲染进程只能看到是否已配置，不能读取明文。若系统加密不可用，密钥只保留在本次会话内存，重启后需重新输入。
+</details>
+
+<details>
+<summary><strong>导入数据包会不会丢失无法识别的文件？</strong></summary>
+
+不会。软件只重新生成它能表单化编辑的配方、函数与标签，其他配方、函数内容与未知文件按原始字节保留；导出前再次校验，避免覆盖原始内容。
+</details>
+
+<details>
+<summary><strong>AI 助手连接失败怎么办？</strong></summary>
+
+先确认 Base URL、模型名和 API Key 是否正确。若服务端返回 `429 / 500 / 502 / 503 / 504`，软件会自动指数退避重试（最多 3 次，并遵循 `Retry-After`）；凭据错误不会重试。若服务容量耗尽，可稍后重试或更换模型。
+</details>
+
+---
+
+## 版本历史
+
+| 版本 | 发布页 | 主要变化 |
+|---|---|---|
+| **v0.5.3** | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3) | 配方筛选与拖放、预览折叠、实例/预览页签键盘导航、复制反馈、扩展工坊搜索、减少动态效果；自签名发行 |
+| v0.5.2 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.2) | 数据包实例页签、`.mcstudio` 工程导入、规划工作台统一占位、扩展工坊移至左侧模块栏 |
+| v0.5.1 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.1) | 数据包函数与标签编辑器、`supported_formats` 兼容读取、函数优化提醒 |
+| v0.5.0 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.0) | 资源包/插件/模组工作台统一分节导航与页头摘要卡，修复导出栏遮挡 |
+| v0.4.1 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.4.1) | 移除原生 datalist，完善模型选择面板与中性深色选中态 |
+| v0.4.0 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.4.0) | 原版客户端素材在线获取：官方源 / BMCLAPI 镜像、校验与回退 |
+| v0.3.1 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.3.1) | AI 请求 429/5xx 自动重试；Lucian 界面元素更新；开发者署名 |
+| v0.3.0 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.3.0) | 53 个正式版档案、AI 模型列表自动获取、自签名安装包 |
+| v0.2.0 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.2.0) | 四工作台扩展版（历史源码重建归档） |
+| v0.1.0 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.1.0) | 数据包工作台首个可用版本 |
+
+完整历史记录与各版本资产见 [Releases](https://github.com/Chenzhenyan0/mc-dev-studio/releases)。
+
+---
+
+## 开发者与声明
+
+- **开发者**：陈真研（Chen_Zhenyan）
+- **版权**：Copyright © 2026 Chen_Zhenyan（陈真研）
+- **项目性质**：非官方社区工具，与 Mojang Studios / Microsoft 无隶属关系；Minecraft 是 Mojang Studios 的商标。
+- **反馈**：欢迎通过 [GitHub Issues](https://github.com/Chenzhenyan0/mc-dev-studio/issues) 反馈问题或建议。
+
+<div align="center">
+
+**如果这个工具对你有帮助，欢迎 Star ⭐ 支持一下！**
+
+[⬆ 回到顶部](#mc-dev-studio)
+
+</div>
