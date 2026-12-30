@@ -29,6 +29,7 @@
 ## 目录
 
 - [项目简介](#项目简介)
+- [工程实力](#工程实力)
 - [界面预览](#界面预览)
 - [功能总览](#功能总览)
 - [数据包工作台](#数据包工作台)
@@ -65,6 +66,52 @@
 - 🧩 **扩展工坊**：统一展示可用与规划中的模块，并可直接搜索进入对应工作台。
 
 数据包编辑与导出可完全离线使用；只有主动下载原版客户端素材、调用 AI 服务时才需要联网。物品图标不内置、不自绘，软件从本机已安装的官方 Minecraft 客户端 jar 读取真实材质与模型引用。
+
+---
+
+## 工程实力
+
+<div align="center">
+
+| **53** | **1,699** | **94** | **11** | **115** | **13,800+** |
+|---|---:|---:|---:|---:|---:|
+| Java 正式版档案 | 原版物品目录 | 单元/集成测试 | E2E 步骤 | 工程文件 | 代码行数 |
+
+</div>
+
+### 技术栈
+
+| 层级 | 选型 |
+|---|---|
+| 桌面运行时 | Electron 45.8.2 · electron-vite 6 |
+| 界面 | React 19 · TypeScript 5.9 · Zustand 5 |
+| 编辑器 | CodeMirror 6 · 自定义 JSON 预览 |
+| 校验与数据 | Ajv 8 · Zod 4 · JSZip · yauzl |
+| 测试 | Vitest 5（94 项）· Playwright-core（真实 Electron E2E） |
+| 打包 | electron-builder 26 · NSIS + ZIP · 本地自签名 |
+
+### 架构图
+
+```mermaid
+flowchart LR
+    UI["React 渲染层<br/>中文界面 / 实例页签"] --> Store["Zustand<br/>项目与实例状态"]
+    Store --> Domain["Shared Domain<br/>配方 / 函数 / 项目校验"]
+    Domain --> IPC["contextBridge / IPC"]
+    IPC --> Main["Electron Main<br/>pack / importer / services"]
+    Main --> Files[("数据包 / .mcstudio<br/>文件夹 / ZIP")]
+    Main --> Assets["原版客户端素材<br/>本机 jar 解析"]
+    Main --> AI["AI Host<br/>OpenAI 兼容 / 重试"]
+    Files --> Export["导出产物<br/>文件夹 / ZIP"]
+```
+
+### 工程化亮点
+
+- **纯逻辑与界面分离**：配方/函数/项目格式校验集中在 `src/shared`，UI 只负责展示与编辑。
+- **严格生成、宽松解析**：导出前按目标版本 Schema 二次校验；导入时兼容 `supported_formats` 等历史写法。
+- **无损导入承诺**：无法表单化的配方、函数、标签和未知文件按原始字节保留，导出不丢失。
+- **版本档案驱动**：53 个 Java 正式版独立决定目录、字段和 `pack.mcmeta` 写法，不把 1.21.x 当同一格式。
+- **安全边界**：AI Key 只在主进程加密存储；ZIP/路径读取拒绝穿越、重名和超限条目。
+- **可复现验收**：11 个测试文件、94 项测试、11 步真实 Electron E2E、安装/卸载全链路和 asar 哈希回证。
 
 ---
 
