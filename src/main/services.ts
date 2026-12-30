@@ -7,7 +7,7 @@ import { buildPack } from './pack'
 import { buildImportedProject } from './importer'
 import { parseProjectFile, serializeProject } from '../shared/domain/projectFile'
 import { validateProjectName } from '../shared/domain/paths'
-import { validateProject } from '../shared/domain/project'
+import { projectFunctions, validateProject } from '../shared/domain/project'
 import type { Project } from '../shared/domain/types'
 import type { ExportSuccess, ModuleExportSuccess } from '../shared/ipc'
 import type { VirtualFile } from '../shared/modules/virtual'
@@ -46,6 +46,7 @@ function successPayload(project: Project, targetPath: string, built: ReturnType<
     path: targetPath,
     fileCount: built.files.size,
     recipeCount: project.recipes.length,
+    functionCount: projectFunctions(project).length,
     preservedCount: built.preservedPaths.length,
     warnings: [...new Set(validation.warnings.map((issue) => issue.message))]
   }

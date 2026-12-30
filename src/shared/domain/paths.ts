@@ -36,6 +36,26 @@ export function validateRecipeName(value: string): string | null {
   return null
 }
 
+export function validateFunctionName(value: string): string | null {
+  if (typeof value !== 'string' || value.length === 0) return '请填写函数名。'
+  if (value.length > 160) return '函数名不能超过 160 个字符。'
+  if (value.startsWith('/') || value.endsWith('/')) return '函数名不能以 / 开头或结尾。'
+  if (value.includes('\\')) return '函数名请使用正斜杠 / 分隔子目录，不要使用反斜杠。'
+  const segments = value.split('/')
+  for (const segment of segments) {
+    if (!segment) return '函数名中不能出现连续的斜杠。'
+    if (segment === '.' || segment === '..') return '函数名的每一段都不能是“.”或“..”。'
+    if (segment.length > 80) return '函数名的单个目录段不能超过 80 个字符。'
+    if (segment.endsWith('.') || RESERVED_WINDOWS_NAME.test(segment)) {
+      return '函数名的每一段都不能以点结尾，也不能使用 CON、PRN、AUX、NUL、COM1、LPT1 等 Windows 保留名称。'
+    }
+    if (!RECIPE_SEGMENT_PATTERN.test(segment)) {
+      return '函数名只能使用小写英文字母、数字、下划线、点或短横线；可用 / 分隔子目录，例如 tick/main。'
+    }
+  }
+  return null
+}
+
 export function validateProjectName(value: string): string | null {
   if (typeof value !== 'string' || value.trim().length === 0) return '请填写数据包名称。'
   if (value.length > 80) return '数据包名称不能超过 80 个字符。'

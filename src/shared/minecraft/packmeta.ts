@@ -19,6 +19,16 @@ function parseFormatValue(value: unknown): FormatTuple | null {
   return null
 }
 
+function parseSupportedFormats(value: unknown): { min: FormatTuple; max: FormatTuple } | null {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
+    return { min: { major: value }, max: { major: value } }
+  }
+  if (!Array.isArray(value) || value.length !== 2) return null
+  const min = parseFormatValue(value[0])
+  const max = parseFormatValue(value[1])
+  return min && max ? { min, max } : null
+}
+
 export function formatTupleText(tuple: FormatTuple): string {
   if (tuple.minor === undefined) return String(tuple.major)
   return `${tuple.major}.${tuple.minor}`
@@ -70,6 +80,14 @@ export function parsePackMetaObject(data: unknown): ParsedPackMeta {
     const parsed = parseFormatValue(pack.max_format)
     if (!parsed) throw new Error('pack.mcmeta 的 pack.max_format 必须是整数，或包含 1～2 个整数的数组，例如 [94, 1]。')
     maxFormat = parsed
+  }
+  if (pack.supported_formats !== undefined) {
+    const supported = parseSupportedFormats(pack.supported_formats)
+    if (!supported) throw new Error('pack.mcmeta 的 pack.supported_formats 必须是两个格式号或两个 [主版本, 次版本] 数组，例如 [0, 81]。')
+    if (!minFormat && !maxFormat) {
+      minFormat = supported.min
+      maxFormat = supported.max
+    }
   }
   if (packFormat === undefined && !minFormat && !maxFormat) {
     throw new Error('pack.mcmeta 缺少 pack_format，或 1.21.9+ 使用的 min_format / max_format。')

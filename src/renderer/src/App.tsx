@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { validateProject } from '../../shared/domain/project'
+import { projectFunctions, validateProject } from '../../shared/domain/project'
 import { recipeLabel, slugifyFileStem } from '../../shared/domain/paths'
 import type { Project } from '../../shared/domain/types'
 import { packMetaFormatText } from '../../shared/minecraft/packmeta'
@@ -12,6 +12,7 @@ import TopBar from './components/TopBar'
 import ModuleRail from './components/ModuleRail'
 import Sidebar from './components/Sidebar'
 import RecipeWorkspace from './components/RecipeWorkspace'
+import FunctionsView from './components/FunctionsView'
 import EmptyWorkspace from './components/EmptyWorkspace'
 import NamespacesView from './components/NamespacesView'
 import SettingsView from './components/SettingsView'
@@ -256,7 +257,7 @@ export default function App() {
     replaceProject(imported, { saved: false, path: null })
     const info = imported.imported
     const skipped = info?.skipped.length ?? 0
-    toast('success', `已导入「${info?.sourceName ?? imported.name}」`, `读取到包格式 ${info ? packMetaFormatText(info.meta) : '未知'}，载入 Java ${imported.version}：${imported.recipes.length} 个配方可编辑${skipped > 0 ? `，${skipped} 个条目原样保留` : ''}。`)
+    toast('success', `已导入「${info?.sourceName ?? imported.name}」`, `读取到包格式 ${info ? packMetaFormatText(info.meta) : '未知'}，载入 Java ${imported.version}：${imported.recipes.length} 个配方、${projectFunctions(imported).length} 个函数可编辑${skipped > 0 ? `，${skipped} 个条目原样保留` : ''}。`)
   }
 
   async function handleImportChoice(kind: 'folder' | 'zip'): Promise<{ ok: boolean; error?: string; canceled?: boolean }> {
@@ -404,6 +405,7 @@ export default function App() {
             )
           )}
           {module === 'datapack' && view === 'namespaces' && <NamespacesView />}
+          {module === 'datapack' && view === 'functions' && <FunctionsView validation={validation} />}
           {module === 'datapack' && view === 'settings' && <SettingsView errorsByPath={globalErrorsByPath} />}
           {module === 'datapack' && view === 'extensions' && <ExtensionsView />}
           {module === 'resourcepack' && <ResourcePackWorkspace project={resourceProject} issues={resourceIssues} onExport={(mode) => openModuleExport(mode)} />}

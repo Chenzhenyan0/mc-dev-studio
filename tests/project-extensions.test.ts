@@ -84,14 +84,15 @@ test('项目序列化不丢字段', () => {
   expect(preservedFilePaths(project)).toEqual([])
 })
 
-test('四个工作台都已注册为可用扩展，未完成的数据包编辑器仍为规划中', () => {
+test('工作台与函数编辑器已注册为可用扩展，未完成的数据包编辑器仍为规划中', () => {
   expect(PLUGIN_SCAFFOLD_OUTPUT_BOUNDARY).toContain('src/main/resources/plugin.yml')
   expect(PLUGIN_SCAFFOLD_OUTPUT_BOUNDARY).toContain('src/main/java/<package>/<MainClass>.java')
   expect(AVAILABLE_EXTENSIONS.map((item) => item.id)).toEqual(expect.arrayContaining([
-    'data-pack.recipes', 'resource-pack.editor', 'server-plugin.paper-scaffold', 'mod.multiloader'
+    'data-pack.recipes', 'data-pack.function', 'resource-pack.editor', 'server-plugin.paper-scaffold', 'mod.multiloader'
   ]))
   expect(EXTENSIONS.find((item) => item.id === 'server-plugin.paper-scaffold')?.status).toBe('available')
-  expect(PLANNED_EXTENSIONS.length).toBeGreaterThanOrEqual(3)
+  expect(EXTENSIONS.find((item) => item.id === 'data-pack.function')?.status).toBe('available')
+  expect(PLANNED_EXTENSIONS.length).toBeGreaterThanOrEqual(2)
 })
 
 test('配方路径始终为 data/<ns>/recipe/<name>.json', () => {

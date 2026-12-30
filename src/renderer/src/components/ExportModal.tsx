@@ -80,6 +80,7 @@ export default function ExportModal({ open, initialMode, project, validation, on
           <div className="export-stats">
             <div><strong>{result.fileCount}</strong><span>个文件总计</span></div>
             <div><strong>{result.recipeCount}</strong><span>个生成的配方</span></div>
+            <div><strong>{result.functionCount}</strong><span>个生成的函数</span></div>
             <div><strong>{result.preservedCount}</strong><span>个原样保留文件</span></div>
           </div>
           {result.warnings.length > 0 && (

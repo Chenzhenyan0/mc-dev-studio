@@ -58,6 +58,16 @@ test('48 格式可兼容 1.21 与 1.21.1', () => {
   expect(detectCompatibleVersions(meta)).toEqual(['1.21', '1.21.1'])
 })
 
+test('读取 supported_formats 兼容范围（Wiki 的旧写法示例）', () => {
+  const meta = parsePackMetaText(JSON.stringify({ pack: { pack_format: 81, supported_formats: [0, 81], description: 'x' } }))
+  expect(meta.minFormat?.major).toBe(0)
+  expect(meta.maxFormat?.major).toBe(81)
+  const versions = detectCompatibleVersions(meta)
+  expect(versions).toContain('1.13')
+  expect(versions).toContain('1.21.8')
+  expect(versions).not.toContain('1.21.9')
+})
+
 test.each([
   ['{ bad', /JSON/],
   ['{}', /pack/],

@@ -140,6 +140,7 @@ export interface ExportSuccess {
   path: string
   fileCount: number
   recipeCount: number
+  functionCount: number
   preservedCount: number
   warnings: string[]
 }

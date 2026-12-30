@@ -84,12 +84,13 @@ export const EXTENSIONS: StudioExtension[] = [
   },
   {
     id: 'data-pack.function',
-    title: '数据包 · 函数编辑器',
+    title: '数据包 · 函数与标签编辑器',
     kind: 'data-pack',
-    status: 'planned',
-    summary: '规划提供 .mcfunction 脚本编辑、命令补全与语法检查，并与数据包项目一起打包。',
-    boundary: '预留 data/<namespace>/function/ 输出契约与独立编辑器入口',
-    capabilities: ['命令高亮与补全', '函数标签', '宏与参数检查']
+    status: 'available',
+    summary: '编辑 .mcfunction 函数文件，支持注释、宏与前导斜杠校验，并生成 load/tick 函数标签。',
+    boundary: 'data/<namespace>/function(s)/ 与 data/minecraft/tags/function(s)/ 输出契约',
+    capabilities: ['函数文件编辑', 'load / tick 标签', '宏与参数检查', '1.21 前后目录切换'],
+    entry: 'functions'
   }
 ]
 

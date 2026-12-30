@@ -21,6 +21,11 @@ const importedSchema = z.object({
   sourceName: z.string(),
   meta: importedMetaSchema,
   ownedRecipePaths: z.array(z.string()),
+  ownedFunctionPaths: z.array(z.string()).optional(),
+  functionTagExtras: z.object({
+    load: z.array(z.unknown()).optional(),
+    tick: z.array(z.unknown()).optional()
+  }).strict().optional(),
   files: z.record(z.string(), z.string()),
   skipped: z.array(importSkipSchema)
 }).strict()
@@ -39,6 +44,16 @@ const recipeSchema = z.object({
   sourcePath: z.string().max(1024).optional()
 }).strict()
 
+const functionSchema = z.object({
+  id: z.string().min(1).max(160),
+  namespace: z.string().max(128),
+  name: z.string().max(512),
+  content: z.string().max(256 * 1024),
+  load: z.boolean(),
+  tick: z.boolean(),
+  sourcePath: z.string().max(1024).optional()
+}).strict()
+
 const projectSchema = z.object({
   format: z.literal('mc-dev-studio-project'),
   schemaVersion: z.literal(1),
@@ -47,6 +62,7 @@ const projectSchema = z.object({
   version: z.string().max(32),
   namespaces: z.array(z.string().max(512)).max(500),
   recipes: z.array(recipeSchema).max(5000),
+  functions: z.array(functionSchema).max(5000).optional(),
   imported: importedSchema.optional()
 }).strict()
 
@@ -72,6 +88,11 @@ export function parseProjectFile(text: string): Project {
   for (const recipe of project.recipes) {
     if (ids.has(recipe.id)) throw new Error('项目文件包含重复的配方标识，无法安全打开。')
     ids.add(recipe.id)
+  }
+  const functionIds = new Set<string>()
+  for (const fn of project.functions ?? []) {
+    if (functionIds.has(fn.id)) throw new Error('项目文件包含重复的函数标识，无法安全打开。')
+    functionIds.add(fn.id)
   }
   if (project.imported) {
     const files = project.imported.files

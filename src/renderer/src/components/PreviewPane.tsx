@@ -1,6 +1,6 @@
 import { AlertCircle, Braces, Check, Clipboard, FileArchive, FileCode2, FileJson2, FolderOutput, Info, Lightbulb, ShieldAlert } from 'lucide-react'
 import { useMemo } from 'react'
-import { preservedFilePaths } from '../../../shared/domain/project'
+import { preservedFilePaths, projectFunctions } from '../../../shared/domain/project'
 import { compileRecipe, slotPosition } from '../../../shared/domain/recipe'
 import { validateNamespace } from '../../../shared/domain/paths'
 import { recipePathForVersion } from '../../../shared/domain/recipe'
@@ -43,7 +43,9 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
     ? activeRecipe && validPathParts ? recipePathForVersion(activeRecipe, project.version) : '修正错误后生成保存路径'
     : 'pack.mcmeta'
   const exportBlocked = validation.errors.length > 0
-  const expectedFiles = 1 + project.recipes.length + preservedFilePaths(project).length
+  const functions = projectFunctions(project)
+  const tagFiles = new Set(functions.flatMap((fn) => [fn.load ? 'load' : '', fn.tick ? 'tick' : ''].filter(Boolean))).size
+  const expectedFiles = 1 + project.recipes.length + functions.length + tagFiles + preservedFilePaths(project).length
 
   async function copyCode() {
     if (!codeText) return
@@ -125,7 +127,7 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
           <code title={outputPath}>{outputPath}</code>
         </div>
         <div className="preview-summary-row">
-          <span><Braces size={14} />{project.recipes.length} 个配方</span>
+          <span><Braces size={14} />{project.recipes.length} 个配方 · {functions.length} 个函数</span>
           <span><FileArchive size={14} />预计 {expectedFiles} 个文件</span>
           <span className={exportBlocked ? 'blocked' : 'ready'}>{exportBlocked ? <AlertCircle size={14} /> : <Check size={14} />}{exportBlocked ? `${validation.errors.length} 个问题待修正` : '可导出'}</span>
         </div>

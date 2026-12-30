@@ -1,5 +1,6 @@
-import type { Project, RecipeDraft } from '../shared/domain/types'
-import { isSafeRelativePath, validateNamespace, validateProjectName } from '../shared/domain/paths'
+import type { FunctionDraft, Project, RecipeDraft } from '../shared/domain/types'
+import { createId, isSafeRelativePath, validateFunctionName, validateNamespace, validateProjectName } from '../shared/domain/paths'
+import { functionDirectoryForVersion, functionTagPathForVersion } from '../shared/domain/functions'
 import { parseRecipeJson } from '../shared/domain/recipe'
 import { getVersion } from '../shared/minecraft/versions'
 import {
@@ -66,8 +67,12 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
   const namespaces = new Set<string>()
   const recipes: RecipeDraft[] = []
   const ownedRecipePaths: string[] = []
+  const functions: FunctionDraft[] = []
+  const ownedFunctionPaths: string[] = []
+  const functionTagExtras: { load: unknown[]; tick: unknown[] } = { load: [], tick: [] }
   const skipped: Array<{ path: string; reason: string }> = []
   const recipeRegex = new RegExp(`^data/([^/]+)/${profile.recipeDir}/(.+)\\.json$`)
+  const functionRegex = new RegExp(`^data/([^/]+)/${functionDirectoryForVersion(version)}/(.+)\\.mcfunction$`)
 
   for (const path of [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'))) {
     const dataMatch = /^data\/([^/]+)\//.exec(path)
@@ -94,6 +99,56 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
     }
   }
 
+  const functionByKey = new Map<string, FunctionDraft>()
+  for (const path of [...files.keys()].sort((a, b) => a.localeCompare(b, 'en'))) {
+    const match = functionRegex.exec(path)
+    if (!match) continue
+    const namespace = match[1]
+    const name = match[2]
+    if (validateNamespace(namespace) || validateFunctionName(name)) {
+      skipped.push({ path, reason: '函数路径不符合命名规则，已原样保留' })
+      continue
+    }
+    const fn: FunctionDraft = {
+      id: createId('function'),
+      namespace,
+      name,
+      content: files.get(path)!.toString('utf8'),
+      load: false,
+      tick: false,
+      sourcePath: path
+    }
+    functions.push(fn)
+    ownedFunctionPaths.push(path)
+    functionByKey.set(`${namespace}:${name}`, fn)
+    namespaces.add(namespace)
+  }
+
+  for (const role of ['load', 'tick'] as const) {
+    const tagPath = functionTagPathForVersion(role, version)
+    const buffer = files.get(tagPath)
+    if (!buffer) continue
+    try {
+      const parsed: unknown = JSON.parse(buffer.toString('utf8').replace(/^\uFEFF/, ''))
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray((parsed as { values?: unknown }).values)) {
+        throw new Error('tag values missing')
+      }
+      ownedFunctionPaths.push(tagPath)
+      for (const entry of (parsed as { values: unknown[] }).values) {
+        if (typeof entry === 'string') {
+          const fn = functionByKey.get(entry)
+          if (fn) {
+            fn[role] = true
+            continue
+          }
+        }
+        functionTagExtras[role].push(entry)
+      }
+    } catch {
+      skipped.push({ path: tagPath, reason: '函数标签 JSON 无法解析，已原样保留' })
+    }
+  }
+
   if (namespaces.size === 0) namespaces.add('custom')
   const projectName = projectNameFromSource(sourceName)
   const description = meta.description.trim()
@@ -112,6 +167,7 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
     version,
     namespaces: [...namespaces].sort((a, b) => a.localeCompare(b, 'en')),
     recipes,
+    functions,
     imported: {
       sourcePath,
       sourceName,
@@ -122,6 +178,8 @@ export function buildImportedProject(rawFiles: Map<string, Buffer>, sourcePath: 
         description: meta.description
       },
       ownedRecipePaths,
+      ownedFunctionPaths,
+      functionTagExtras,
       files: encodedFiles,
       skipped
     }

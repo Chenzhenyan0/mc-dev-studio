@@ -18,6 +18,21 @@ export interface RecipeDraft {
   sourcePath?: string
 }
 
+export interface FunctionDraft {
+  id: string
+  namespace: string
+  /** Path under the version-specific function directory, without `.mcfunction`. */
+  name: string
+  /** Raw function file text. Lines are commands without a leading slash. */
+  content: string
+  /** Include this function in data/minecraft/tags/<function>/load.json. */
+  load: boolean
+  /** Include this function in data/minecraft/tags/<function>/tick.json. */
+  tick: boolean
+  /** Original data-pack path when this draft came from an imported function. */
+  sourcePath?: string
+}
+
 export interface FormatTuple {
   major: number
   minor?: number
@@ -41,6 +56,13 @@ export interface ImportedPack {
   meta: ImportedMeta
   /** Paths that were parsed into editable recipes and are regenerated on export. */
   ownedRecipePaths: string[]
+  /** Function files and function tag files that are parsed into editable drafts and regenerated. */
+  ownedFunctionPaths?: string[]
+  /** Non-string values from imported load/tick tags, preserved when tags are regenerated. */
+  functionTagExtras?: {
+    load?: unknown[]
+    tick?: unknown[]
+  }
   /** All original files, base64 encoded, for lossless preservation on save-as/export. */
   files: Record<string, string>
   skipped: ImportSkip[]
@@ -54,6 +76,7 @@ export interface Project {
   version: string
   namespaces: string[]
   recipes: RecipeDraft[]
+  functions?: FunctionDraft[]
   imported?: ImportedPack
 }
 
@@ -89,6 +112,7 @@ export interface ProjectValidation {
   errors: ProjectIssue[]
   warnings: ProjectIssue[]
   recipeIssues: Record<string, ProjectIssue[]>
+  functionIssues: Record<string, ProjectIssue[]>
 }
 
 export interface PackMetaFile {

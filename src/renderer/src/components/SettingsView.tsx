@@ -1,6 +1,7 @@
 import { AlertCircle, Boxes, CalendarDays, FileJson2, Info, Layers3, Package, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { validateDescription, validateProjectName } from '../../../shared/domain/paths'
+import { projectFunctions } from '../../../shared/domain/project'
 import { VERSIONS, VERSION_SOURCE, groupedVersions, packFormatLabel, requireVersion, type VersionProfile } from '../../../shared/minecraft/versions'
 import { useStudio } from '../store'
 import { packMetaFormatText } from '../../../shared/minecraft/packmeta'
@@ -62,7 +63,7 @@ export default function SettingsView({ errorsByPath }: { errorsByPath: Record<st
       <div className="view-head">
         <span className="section-kicker">PROJECT · SETTINGS</span>
         <h1>数据包设置</h1>
-        <p>这里的内容会写入 <code>pack.mcmeta</code>，并决定所有配方按哪个 Java 版本生成。修改后右侧预览和校验会立即更新。</p>
+        <p>这里的内容会写入 <code>pack.mcmeta</code>，并决定所有配方与函数按哪个 Java 版本生成。修改后右侧预览和校验会立即更新。</p>
       </div>
 
       <section className="panel settings-panel">
@@ -136,7 +137,8 @@ export default function SettingsView({ errorsByPath }: { errorsByPath: Record<st
             <div><dt>原始 pack.mcmeta</dt><dd>格式 {packMetaFormatText(project.imported.meta)} · 描述“{project.imported.meta.description || '（空）'}”</dd></div>
             <div><dt>原始文件</dt><dd>{Object.keys(project.imported.files).length} 个</dd></div>
             <div><dt>可编辑配方</dt><dd>{project.recipes.length} 个，重新生成并写入数据包</dd></div>
-            <div><dt>原样保留</dt><dd>{project.imported.skipped.length} 个未编辑的配方或文件会按原始字节保留</dd></div>
+            <div><dt>可编辑函数</dt><dd>{projectFunctions(project).length} 个，重新生成并写入数据包</dd></div>
+            <div><dt>原样保留</dt><dd>{project.imported.skipped.length} 个未编辑的配方、函数或文件会按原始字节保留</dd></div>
           </dl>
           {project.imported.skipped.length > 0 && (
             <div className="skipped-list">

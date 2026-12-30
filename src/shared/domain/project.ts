@@ -3,11 +3,13 @@ import {
   createId,
   isSafeRelativePath,
   validateDescription,
+  validateFunctionName,
   validateNamespace,
   validateProjectName
 } from './paths'
+import { compileFunction, functionPathForVersion, functionTagPathForVersion } from './functions'
 import { compileRecipe, recipePathForVersion } from './recipe'
-import type { Project, ProjectIssue, ProjectValidation, RecipeDraft, RecipeKind } from './types'
+import type { FunctionDraft, Project, ProjectIssue, ProjectValidation, RecipeDraft, RecipeKind } from './types'
 import { DEFAULT_VERSION, getVersion } from '../minecraft/versions'
 
 export function createSampleProject(version = DEFAULT_VERSION): Project {
@@ -18,6 +20,7 @@ export function createSampleProject(version = DEFAULT_VERSION): Project {
     description: '紫水晶与金苹果的离线示例数据包',
     version,
     namespaces: ['workshop'],
+    functions: [],
     recipes: [
       {
         id: 'sample-amethyst-golden-apple',
@@ -59,6 +62,7 @@ export function createEmptyProject(version = DEFAULT_VERSION): Project {
     description: '我的 Java 版数据包',
     version,
     namespaces: ['custom'],
+    functions: [],
     recipes: []
   }
 }
@@ -104,10 +108,44 @@ export function duplicateRecipeDraft(source: RecipeDraft, all: RecipeDraft[]): R
   }
 }
 
+export function createBlankFunction(namespace: string, existing: FunctionDraft[]): FunctionDraft {
+  const existingNames = new Set(existing.filter((fn) => fn.namespace === namespace).map((fn) => fn.name))
+  let name = 'new_function'
+  for (let i = 2; existingNames.has(name); i++) name = `new_function_${i}`
+  return {
+    id: createId('function'),
+    namespace,
+    name,
+    content: '# 在这里编写函数命令，每行一条，不要写前导斜杠\nsay 你好，MC Dev Studio！\n',
+    load: false,
+    tick: false
+  }
+}
+
+export function duplicateFunctionDraft(source: FunctionDraft, all: FunctionDraft[]): FunctionDraft {
+  const segments = source.name.split('/')
+  const last = segments.pop() ?? 'function'
+  segments.push(`${last}_copy`)
+  const existingNames = new Set(all.filter((fn) => fn.namespace === source.namespace).map((fn) => fn.name))
+  let name = segments.join('/')
+  for (let i = 2; existingNames.has(name); i++) name = `${segments.join('/')}_${i}`
+  return {
+    ...source,
+    id: createId('function'),
+    name,
+    content: source.content,
+    sourcePath: undefined
+  }
+}
+
+export function projectFunctions(project: Project): FunctionDraft[] {
+  return project.functions ?? []
+}
+
 /** Original imported files that are not regenerated and must survive untouched. */
 export function preservedFilePaths(project: Project): string[] {
   if (!project.imported) return []
-  const owned = new Set(project.imported.ownedRecipePaths)
+  const owned = new Set([...project.imported.ownedRecipePaths, ...(project.imported.ownedFunctionPaths ?? [])])
   return Object.keys(project.imported.files).filter((path) => path !== 'pack.mcmeta' && !owned.has(path))
 }
 
@@ -143,6 +181,7 @@ export function validateProject(project: Project): ProjectValidation {
   }
 
   const recipeIssues: Record<string, ProjectIssue[]> = {}
+  const functionIssues: Record<string, ProjectIssue[]> = {}
   const pathOwners = new Map<string, string[]>()
   const recipeById = new Map(project.recipes.map((recipe) => [recipe.id, recipe]))
   const preserved = new Set(preservedFilePaths(project))
@@ -202,9 +241,79 @@ export function validateProject(project: Project): ProjectValidation {
     }
   }
 
+  const functionPathOwners = new Map<string, string[]>()
+  const functionById = new Map(projectFunctions(project).map((fn) => [fn.id, fn]))
+  for (const fn of projectFunctions(project)) {
+    const local: ProjectIssue[] = []
+    const compiled = compileFunction(fn, project.version)
+    for (const issue of compiled.issues) {
+      local.push({ ...issue, path: `function.${issue.path}`, recipeId: fn.id })
+    }
+    if (project.namespaces.length > 0 && !project.namespaces.includes(fn.namespace)) {
+      local.push({
+        severity: 'error',
+        code: 'namespace-unmanaged',
+        path: 'function.namespace',
+        recipeId: fn.id,
+        message: `函数命名空间“${fn.namespace || '（空）'}”尚未登记。请到“命名空间”页面添加它，或在函数编辑器里选择已有命名空间。`
+      })
+    }
+    if (fn.namespace === 'minecraft') {
+      local.push({
+        severity: 'warning',
+        code: 'namespace-minecraft',
+        path: 'function.namespace',
+        recipeId: fn.id,
+        message: '正在使用原版命名空间 minecraft。自定义函数建议改用自己登记的命名空间，避免与其他数据包互相覆盖。'
+      })
+    }
+    if (!validateNamespace(fn.namespace) && !validateFunctionName(fn.name)) {
+      const path = functionPathForVersion(fn, project.version)
+      if (!functionPathOwners.has(path)) functionPathOwners.set(path, [])
+      functionPathOwners.get(path)!.push(fn.id)
+      if (preserved.has(path)) {
+        local.push({
+          severity: 'error',
+          code: 'preserved-collision',
+          path: 'function.name',
+          recipeId: fn.id,
+          message: `路径 ${path} 已被导入数据包中未编辑的原始文件占用。为避免覆盖原始内容，请修改函数名或命名空间。`
+        })
+      }
+      for (const role of ['load', 'tick'] as const) {
+        if (fn[role]) {
+          const tagPath = functionTagPathForVersion(role, project.version)
+          if (preserved.has(tagPath)) {
+            local.push({
+              severity: 'error',
+              code: 'preserved-tag-collision',
+              path: `function.${role}`,
+              recipeId: fn.id,
+              message: `路径 ${tagPath} 已被导入数据包中的原始标签文件占用。0.5.1 会合并已导入标签；若仍看到此提示，请先移除冲突文件或取消该标签。`
+            })
+          }
+        }
+      }
+    }
+    functionIssues[fn.id] = local
+    issues.push(...local)
+  }
+
+  for (const [path, owners] of functionPathOwners) {
+    if (owners.length < 2) continue
+    for (const id of owners) {
+      const target = functionById.get(id)
+      if (!target) continue
+      const message = `函数保存路径重复：${path} 被 ${owners.length} 个函数同时使用。请修改函数名或命名空间。`
+      const entry: ProjectIssue = { severity: 'error', code: 'duplicate-path', path: 'function.name', message, recipeId: id }
+      functionIssues[id].push(entry)
+      issues.push(entry)
+    }
+  }
+
   const errors = issues.filter((issue) => issue.severity === 'error')
   const warnings = issues.filter((issue) => issue.severity === 'warning')
-  return { issues, errors, warnings, recipeIssues }
+  return { issues, errors, warnings, recipeIssues, functionIssues }
 }
 
 export function normalizedProject(project: Project): Project {

@@ -1,14 +1,14 @@
 import { create } from 'zustand'
-import type { Project, RecipeDraft, RecipeKind } from '../../shared/domain/types'
+import type { FunctionDraft, Project, RecipeDraft, RecipeKind } from '../../shared/domain/types'
 import { createId, validateNamespace } from '../../shared/domain/paths'
 import { recipePathForVersion } from '../../shared/domain/recipe'
-import { createBlankRecipe, createEmptyProject, createSampleProject, duplicateRecipeDraft } from '../../shared/domain/project'
+import { createBlankFunction, createBlankRecipe, createEmptyProject, createSampleProject, duplicateFunctionDraft, duplicateRecipeDraft, projectFunctions } from '../../shared/domain/project'
 import { createResourcePackProject, itemTextureDefaultName, type ImageAsset, type ResourcePackProject, type TextureOverride } from '../../shared/modules/resourcepack'
 import { createPluginProject, type PluginCommandDefinition, type PluginProjectConfig } from '../../shared/modules/pluginproject'
 import { createModProject, modProfile, type ModLoader, type ModProjectConfig } from '../../shared/modules/modproject'
 import { DEFAULT_VERSION } from '../../shared/minecraft/versions'
 
-export type View = 'recipes' | 'namespaces' | 'settings' | 'extensions'
+export type View = 'recipes' | 'functions' | 'namespaces' | 'settings' | 'extensions'
 export type PreviewTab = 'recipe' | 'meta'
 export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod' | 'assistant'
 
@@ -35,6 +35,7 @@ interface StudioState {
   projectPath: string | null
   lastSavedAt: string | null
   activeRecipeId: string | null
+  activeFunctionId: string | null
   view: View
   previewTab: PreviewTab
   toasts: ToastItem[]
@@ -42,6 +43,7 @@ interface StudioState {
   setView: (view: View) => void
   setPreviewTab: (tab: PreviewTab) => void
   selectRecipe: (id: string) => void
+  selectFunction: (id: string) => void
   startNewProject: () => void
   replaceProject: (project: Project, options: { saved: boolean; path?: string | null; savedAt?: string | null }) => void
   updateProject: (updater: (project: Project) => Project) => void
@@ -60,6 +62,10 @@ interface StudioState {
   addRecipe: (kind?: RecipeKind) => string | null
   duplicateRecipe: (id: string) => string | null
   deleteRecipe: (id: string) => void
+  addFunction: () => string | null
+  duplicateFunction: (id: string) => string | null
+  updateFunction: (id: string, patch: Partial<FunctionDraft>) => void
+  deleteFunction: (id: string) => void
   addNamespace: (raw: string) => NamespaceMutation
   renameNamespace: (oldName: string, raw: string) => NamespaceMutation
   deleteNamespace: (name: string) => NamespaceMutation
@@ -87,19 +93,25 @@ export const useStudio = create<StudioState>()((set, get) => ({
   projectPath: null,
   lastSavedAt: null,
   activeRecipeId: 'sample-amethyst-golden-apple',
+  activeFunctionId: null,
   view: 'recipes',
   previewTab: 'recipe',
   toasts: [],
 
   setModule: (module) => set({ module, view: 'recipes', previewTab: module === 'datapack' ? 'recipe' : 'meta' }),
 
-  setView: (view) => set({ view, previewTab: view === 'settings' ? 'meta' : get().previewTab }),
+  setView: (view) => set({ view, previewTab: view === 'settings' || view === 'functions' ? 'meta' : get().previewTab }),
 
   setPreviewTab: (previewTab) => set({ previewTab }),
 
   selectRecipe: (id) => {
     if (!get().project.recipes.some((recipe) => recipe.id === id)) return
     set({ activeRecipeId: id, view: 'recipes', previewTab: 'recipe' })
+  },
+
+  selectFunction: (id) => {
+    if (!projectFunctions(get().project).some((fn) => fn.id === id)) return
+    set({ activeFunctionId: id, view: 'functions', previewTab: 'meta' })
   },
 
   startNewProject: () => {
@@ -111,6 +123,7 @@ export const useStudio = create<StudioState>()((set, get) => ({
       projectPath: null,
       lastSavedAt: null,
       activeRecipeId: null,
+      activeFunctionId: null,
       view: 'recipes',
       previewTab: 'recipe'
     })
@@ -126,6 +139,7 @@ export const useStudio = create<StudioState>()((set, get) => ({
       projectPath: options.path ?? null,
       lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
       activeRecipeId: project.recipes[0]?.id ?? null,
+      activeFunctionId: projectFunctions(project)[0]?.id ?? null,
       view: 'recipes',
       previewTab: 'recipe'
     })
@@ -261,6 +275,59 @@ export const useStudio = create<StudioState>()((set, get) => ({
       active = remaining[Math.min(index, remaining.length - 1)]?.id ?? null
     }
     set({ project: { ...state.project, recipes: remaining }, revision: state.revision + 1, activeRecipeId: active })
+  },
+
+  addFunction: () => {
+    const state = get()
+    const active = projectFunctions(state.project).find((fn) => fn.id === state.activeFunctionId)
+    const namespace = active && state.project.namespaces.includes(active.namespace) ? active.namespace : state.project.namespaces[0]
+    if (!namespace) {
+      get().toast('error', '无法新建函数', '请先在“命名空间”页面添加一个命名空间。')
+      return null
+    }
+    const fn = createBlankFunction(namespace, projectFunctions(state.project))
+    get().updateProject((project) => ({ ...project, functions: [...projectFunctions(project), fn] }))
+    set({ activeFunctionId: fn.id, view: 'functions', previewTab: 'meta' })
+    get().toast('info', '已新建函数', '填写函数内容后，可勾选加载时执行或每刻执行。')
+    return fn.id
+  },
+
+  duplicateFunction: (id) => {
+    const state = get()
+    const source = projectFunctions(state.project).find((fn) => fn.id === id)
+    if (!source) return null
+    const copy = duplicateFunctionDraft(source, projectFunctions(state.project))
+    get().updateProject((project) => ({ ...project, functions: [...projectFunctions(project), copy] }))
+    set({ activeFunctionId: copy.id, view: 'functions', previewTab: 'meta' })
+    get().toast('success', '已复制函数', '新函数已加入列表，可直接修改名称和内容。')
+    return copy.id
+  },
+
+  updateFunction: (id, patch) => {
+    get().updateProject((project) => {
+      let changed = false
+      const functions = projectFunctions(project).map((fn) => {
+        if (fn.id !== id) return fn
+        const next = { ...fn, ...patch }
+        const keys = Object.keys(patch) as Array<keyof FunctionDraft>
+        changed = keys.some((key) => fn[key] !== next[key])
+        return changed ? next : fn
+      })
+      return changed ? { ...project, functions } : project
+    })
+  },
+
+  deleteFunction: (id) => {
+    const state = get()
+    const functions = projectFunctions(state.project)
+    const index = functions.findIndex((fn) => fn.id === id)
+    if (index < 0) return
+    const remaining = functions.filter((fn) => fn.id !== id)
+    let active = state.activeFunctionId
+    if (active === id || !remaining.some((fn) => fn.id === active)) {
+      active = remaining[Math.min(index, remaining.length - 1)]?.id ?? null
+    }
+    set({ project: { ...state.project, functions: remaining }, revision: state.revision + 1, activeFunctionId: active })
   },
 
   addNamespace: (raw) => {

@@ -177,6 +177,18 @@ try {
   await page.locator('.namespace-form button[type="submit"]').click()
   await page.getByText('已添加命名空间 e2e_tools', { exact: false }).waitFor()
 
+  // Function editor: create a .mcfunction, tag it for tick, and verify export contents.
+  await page.locator('.side-nav .nav-item', { hasText: '函数与标签' }).click()
+  await page.getByRole('button', { name: '新建函数' }).click()
+  await page.waitForSelector('#function-name')
+  await page.locator('#function-namespace').selectOption('e2e_tools')
+  await page.locator('#function-name').fill('e2e_tick')
+  await page.locator('#function-content').fill('# E2E 函数\nsay function-e2e\n')
+  await page.getByRole('switch', { name: '每刻执行' }).click()
+  await page.waitForFunction(() => document.body.innerText.includes('data/e2e_tools/function/e2e_tick.mcfunction'))
+  await screenshot('05-function-editor')
+  steps.push('数据包：新建函数、配置 tick 标签并随 ZIP 导出')
+
   await page.locator('.side-nav .nav-item', { hasText: '配方工作台' }).click()
   await page.locator('.top-actions button[title^="保存项目"]').click()
   await page.getByText('项目已保存', { exact: true }).waitFor()
@@ -186,6 +198,9 @@ try {
   const exportedFolder = join(exportParent, 'E2E 数据包')
   assert.equal(existsSync(join(exportedFolder, 'pack.mcmeta')), true)
   assert.deepEqual([...readFileSync(join(exportedFolder, 'data', 'e2e', 'custom.bin'))], [0, 1, 2, 3, 254, 255])
+  assert.equal(existsSync(join(exportedFolder, 'data', 'e2e_tools', 'function', 'e2e_tick.mcfunction')), true)
+  assert.match(readFileSync(join(exportedFolder, 'data', 'e2e_tools', 'function', 'e2e_tick.mcfunction'), 'utf8'), /say function-e2e/)
+  assert.deepEqual(JSON.parse(readFileSync(join(exportedFolder, 'data', 'minecraft', 'tags', 'function', 'tick.json'), 'utf8')).values, ['e2e_tools:e2e_tick'])
   await page.getByRole('button', { name: '继续编辑' }).click()
   await page.locator('.top-actions .top-btn.primary').click()
   await page.getByRole('button', { name: '选择保存位置并导出 ZIP' }).click()

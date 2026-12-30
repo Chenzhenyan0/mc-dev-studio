@@ -1,6 +1,7 @@
 import { assertSafeRelativePath } from '../shared/domain/paths'
+import { compileFunction, functionId, functionPathForVersion, functionTagPathForVersion } from '../shared/domain/functions'
 import { compileRecipe, recipePathForVersion } from '../shared/domain/recipe'
-import { preservedFilePaths, validateProject } from '../shared/domain/project'
+import { preservedFilePaths, projectFunctions, validateProject } from '../shared/domain/project'
 import type { Project } from '../shared/domain/types'
 import { buildPackMetaRecord } from '../shared/minecraft/packmeta'
 import { validatePackMetaAgainstSchema, validateRecipeAgainstSchema } from '../shared/minecraft/schemas'
@@ -39,6 +40,47 @@ export function buildPack(project: Project): BuiltPack {
     const rel = assertSafeRelativePath(recipePathForVersion(recipe, project.version))
     if (files.has(rel)) throw new Error(`导出路径重复：${rel}`)
     files.set(rel, jsonBuffer(compiled.json))
+    generatedPaths.push(rel)
+  }
+
+  const functions = projectFunctions(project)
+  for (const fn of functions) {
+    const compiled = compileFunction(fn, project.version)
+    if (compiled.errors.length > 0) throw new Error(`函数 ${fn.namespace}:${fn.name} 无效：${compiled.errors.map((issue) => issue.message).join('；')}`)
+    const rel = assertSafeRelativePath(functionPathForVersion(fn, project.version))
+    if (files.has(rel)) throw new Error(`导出路径重复：${rel}`)
+    files.set(rel, Buffer.from(compiled.content, 'utf8'))
+    generatedPaths.push(rel)
+  }
+
+  for (const role of ['load', 'tick'] as const) {
+    const values = functions.filter((fn) => fn[role]).map(functionId)
+    if (values.length === 0) continue
+    const rel = assertSafeRelativePath(functionTagPathForVersion(role, project.version))
+    if (files.has(rel)) throw new Error(`导出路径重复：${rel}`)
+    let tag: Record<string, unknown> = {}
+    if (project.imported?.ownedFunctionPaths?.includes(rel)) {
+      const raw = project.imported.files[rel]
+      if (raw) {
+        try {
+          const parsed = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'))
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) tag = parsed as Record<string, unknown>
+        } catch {
+          // Keep a clean tag object if the imported file cannot be parsed; validation reports the issue separately.
+        }
+      }
+    }
+    const extras = project.imported?.functionTagExtras?.[role] ?? []
+    const seen = new Set<string>()
+    const merged: unknown[] = []
+    for (const item of [...extras, ...values]) {
+      const key = typeof item === 'string' ? item : JSON.stringify(item)
+      if (seen.has(key)) continue
+      seen.add(key)
+      merged.push(item)
+    }
+    tag.values = merged
+    files.set(rel, jsonBuffer(tag))
     generatedPaths.push(rel)
   }
 

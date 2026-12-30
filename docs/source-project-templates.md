@@ -2,7 +2,7 @@
 
 - 核验日期：2026-12-29（Asia/Shanghai）
 - 目的：确保生成器里的加载器版本、元数据文件名和构建插件不是凭记忆编造。
-- 适用范围：v0.5.0 的 Paper/Spigot 插件工作台，以及 Fabric / Forge / NeoForge / Quilt 模组工程工作台。
+- 适用范围：v0.5.1 的 Paper/Spigot 插件工作台，以及 Fabric / Forge / NeoForge / Quilt 模组工程工作台。
 
 ## 1. 版本钉选
 
