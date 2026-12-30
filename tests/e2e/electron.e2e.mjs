@@ -108,6 +108,56 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, '页面不应出现横向溢出')
   steps.push('数据包首屏、原生物品纹理与 CodeMirror 实时 JSON 渲染通过')
   await screenshot('01-workspace-top')
+  const checkWorkspace = async () => {
+    const fits = await page.evaluate(() => {
+      const body = document.querySelector('.workspace-scroll')
+      const grid = document.querySelector('.craft-grid').getBoundingClientRect()
+      const palette = document.querySelector('.palette').getBoundingClientRect()
+      return body.scrollWidth <= body.clientWidth + 1 && grid.right < palette.left && palette.width > 200 &&
+        palette.top < grid.bottom && palette.right <= body.getBoundingClientRect().right &&
+        document.querySelector('.palette-list').clientHeight > 120
+    })
+    assert.equal(fits, true, '材料格和物品库应并排且可见')
+  }
+  await checkWorkspace()
+  const importButton = page.locator('.top-actions button', { hasText: '导入数据包' })
+  await importButton.click()
+  await page.locator('#import-modal-title').waitFor()
+  await page.keyboard.press('Shift+Tab')
+  assert.ok(await page.evaluate(() => Boolean(document.activeElement?.closest('.modal-card'))))
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.activeElement?.textContent === '导入数据包')
+  const tabs = page.locator('.lucian-tabs [role="tab"]')
+  await tabs.first().press('ArrowRight')
+  await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('pack_format'))
+  await tabs.last().press('ArrowLeft')
+  await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('minecraft:crafting_shaped'))
+  const preview = page.locator('.preview-toggle')
+  await preview.click()
+  await page.locator('.preview-pane').waitFor({ state: 'hidden' })
+  await checkWorkspace()
+  await preview.click()
+  await page.locator('.preview-pane').waitFor({ state: 'visible' })
+  const search = page.locator('.recipe-filter input')
+  const recipeCount = await page.locator('.recipe-item').count()
+  await search.fill('no-such-recipe-053')
+  await page.locator('.recipe-list-empty').waitFor()
+  await search.press('Escape')
+  assert.equal(await page.locator('.recipe-item').count(), recipeCount)
+  const bounds = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1160, 700))
+    await page.waitForFunction(() => innerWidth <= 1160)
+    await checkWorkspace()
+    await screenshot('01b-narrow')
+  } finally {
+    await app.evaluate(({ BrowserWindow }, previous) => BrowserWindow.getAllWindows()[0].setBounds(previous), bounds)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const duration = await page.locator('.module-rail-highlight').evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))
+  assert.ok(duration < .001, '减少动态效果时应取消模块栏滑动')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  steps.push('工作台：最小窗口并排布局、预览折叠、筛选恢复与减少动态效果')
 
   await page.locator('.workspace-scroll').evaluate((element) => { element.scrollTop = element.scrollHeight })
   await page.waitForTimeout(180)
@@ -221,7 +271,19 @@ try {
   await page.getByRole('button', { name: '继续编辑' }).click()
   steps.push('数据包：版本/命名空间、文件夹与 ZIP 导出及二进制保留')
 
-  // Planned modules: resource pack / server plugin / mod are intentionally unavailable in 0.5.2.
+  const materialSearch = page.locator('.palette-search input')
+  for (const [selector, name] of [['.craft-slot', '绿宝石'], ['.result-box', '钻石']]) {
+    await materialSearch.fill(name)
+    const item = page.locator('.palette-item').first()
+    const id = await item.locator('.item-glyph').getAttribute('data-item-id')
+    assert.ok(id)
+    const target = page.locator(selector).first()
+    await item.dragTo(target)
+    await page.waitForFunction(({ selector, id }) => document.querySelector(selector)?.querySelector('.item-glyph')?.dataset.itemId === id, { selector, id })
+  }
+  steps.push('物品库：拖入合成格和产物格')
+
+  // Planned modules stay unavailable.
   for (const label of ['资源包', '服务端插件', '模组']) {
     await page.locator('.module-rail-item', { hasText: label }).click()
     await page.waitForSelector('.planned-workspace')
@@ -236,6 +298,10 @@ try {
   assert.match(await page.locator('.view-head h1').innerText(), /扩展工坊/)
   assert.match(await page.locator('body').innerText(), /规划中/)
   await screenshot('11-extensions')
+  await page.getByRole('searchbox', { name: '搜索扩展' }).fill('AI')
+  await page.getByRole('button', { name: '打开 AI 助手' }).click()
+  await page.locator('.ai-workspace').waitFor()
+  await page.locator('.module-rail-item', { hasText: '扩展' }).click()
   steps.push('扩展工坊：从数据包侧栏搬迁到左侧模块栏，可用与规划扩展可见')
 
   // AI assistant: configure against a local OpenAI-compatible mock and verify key isn't sent to renderer.

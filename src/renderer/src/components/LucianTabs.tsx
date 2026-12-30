@@ -47,6 +47,19 @@ export default function LucianTabs({ items, value, onChange, ariaLabel }: Lucian
           role="tab"
           className="u039-tab"
           aria-selected={value === item.id}
+          tabIndex={value === item.id ? 0 : -1}
+          onKeyDown={(event) => {
+            const buttons = rootRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+            if (!buttons?.length) return
+            const index = items.indexOf(item)
+            const target = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+              : event.key === 'ArrowLeft' ? (index + items.length - 1) % items.length
+              : event.key === 'ArrowRight' ? (index + 1) % items.length : null
+            if (target === null) return
+            event.preventDefault()
+            buttons[target].focus()
+            onChange(items[target].id)
+          }}
           onClick={() => onChange(item.id)}
         >
           {item.label}

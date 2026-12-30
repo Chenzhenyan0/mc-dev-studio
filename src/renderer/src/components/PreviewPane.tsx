@@ -1,4 +1,4 @@
-import { AlertCircle, Braces, Check, Clipboard, FileArchive, FileCode2, FileJson2, FolderOutput, Info, Lightbulb, ShieldAlert } from 'lucide-react'
+import { AlertCircle, Braces, Check, FileArchive, FileCode2, FileJson2, FolderOutput, Info, Lightbulb, ShieldAlert } from 'lucide-react'
 import { useMemo } from 'react'
 import { preservedFilePaths, projectFunctions } from '../../../shared/domain/project'
 import { compileRecipe, slotPosition } from '../../../shared/domain/recipe'
@@ -8,8 +8,9 @@ import type { Project, ProjectValidation, RecipeDraft } from '../../../shared/do
 import { buildPackMetaRecord } from '../../../shared/minecraft/packmeta'
 import { getVersion } from '../../../shared/minecraft/versions'
 import JsonCode from './JsonCode'
+import CopyJsonButton from './CopyJsonButton'
 import LucianTabs from './LucianTabs'
-import { useStudio, type PreviewTab } from '../store'
+import type { PreviewTab } from '../store'
 
 interface PreviewPaneProps {
   project: Project
@@ -21,7 +22,6 @@ interface PreviewPaneProps {
 }
 
 export default function PreviewPane({ project, activeRecipe, validation, tab, onTab, onExport }: PreviewPaneProps) {
-  const toast = useStudio((state) => state.toast)
   const compile = useMemo(() => (activeRecipe ? compileRecipe(activeRecipe, project.version) : null), [activeRecipe, project.version])
   const profile = getVersion(project.version)
   const metaRecord = profile ? buildPackMetaRecord(project.version, project.description) : null
@@ -47,38 +47,12 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
   const tagFiles = new Set(functions.flatMap((fn) => [fn.load ? 'load' : '', fn.tick ? 'tick' : ''].filter(Boolean))).size
   const expectedFiles = 1 + project.recipes.length + functions.length + tagFiles + preservedFilePaths(project).length
 
-  async function copyCode() {
-    if (!codeText) return
-    try {
-      await navigator.clipboard.writeText(codeText)
-      toast('success', isRecipeTab ? '已复制配方 JSON' : '已复制 pack.mcmeta', '可以粘贴到编辑器或文档中查看。')
-    } catch {
-      try {
-        const area = document.createElement('textarea')
-        area.value = codeText
-        area.style.position = 'fixed'
-        area.style.opacity = '0'
-        document.body.appendChild(area)
-        area.select()
-        const ok = document.execCommand('copy')
-        document.body.removeChild(area)
-        if (!ok) throw new Error('copy failed')
-        toast('success', '已复制到剪贴板')
-      } catch {
-        toast('error', '复制失败', '可以手动在预览区选中文本后按 Ctrl+C。')
-      }
-    }
-  }
-
   return (
-    <aside className="preview-pane" aria-label="实时输出预览">
+    <aside id="output-preview" className="preview-pane" aria-label="实时输出预览">
       <div className="preview-head">
-        <div>
-          <span className="preview-kicker">LIVE OUTPUT</span>
-          <h2>实时 JSON 预览</h2>
-        </div>
-        <span className={`preview-state ${hasCode ? 'valid' : 'invalid'}`}>
-          <i />{hasCode ? '已同步' : '待修正'}
+        <h2><Braces size={18} />实时 JSON 预览</h2>
+        <span className={`preview-state ${hasCode ? 'valid' : isRecipeTab && !activeRecipe ? 'empty' : 'invalid'}`}>
+          <i />{hasCode ? '已同步' : isRecipeTab && !activeRecipe ? '等待配方' : '待修正'}
         </span>
       </div>
 
@@ -92,19 +66,23 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
             { id: 'meta', label: <><FileCode2 size={15} />pack.mcmeta</> }
           ]}
         />
-        <button type="button" className="preview-copy-btn" onClick={copyCode} disabled={!hasCode} title="复制当前 JSON" aria-label="复制当前 JSON">
-          <Clipboard size={14} /><span>复制</span>
-        </button>
+        <CopyJsonButton key={tab} value={codeText} />
       </div>
 
       <div className="preview-code-area">
-        {hasCode ? (
+        {isRecipeTab && !activeRecipe ? (
+          <div className="preview-error-state preview-waiting">
+            <FileJson2 size={32} /><strong>等待第一个配方</strong>
+            <span className="preview-error-sub">选择材料和产物后，这里将显示生成的 JSON。</span>
+            <button type="button" onClick={() => onTab('meta')}>查看 pack.mcmeta</button>
+          </div>
+        ) : hasCode ? (
           <JsonCode value={codeText} ariaLabel={isRecipeTab ? '当前配方的 JSON 预览' : 'pack.mcmeta 的 JSON 预览'} />
         ) : (
           <div className="preview-error-state" role="status">
             <span className="preview-error-icon"><ShieldAlert size={26} /></span>
-            <strong>{isRecipeTab && !activeRecipe ? '还没有可预览的配方' : isRecipeTab ? `还有 ${currentErrors.length} 项问题需要修正` : 'pack.mcmeta 暂时无法生成'}</strong>
-            <span className="preview-error-sub">{isRecipeTab && !activeRecipe ? '在左侧新建一个配方，填写产物并放入材料后，这里会实时显示合法的 JSON。' : '程序不会输出半成品 JSON。修正下面的问题后，预览会立即恢复：'}</span>
+            <strong>{isRecipeTab ? `还有 ${currentErrors.length} 项问题需要修正` : 'pack.mcmeta 暂时无法生成'}</strong>
+            <span className="preview-error-sub">{'程序不会输出半成品 JSON。修正下面的问题后，预览会立即恢复：'}</span>
             <ul className="preview-error-list">
               {currentErrors.slice(0, 7).map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
               {currentErrors.length > 7 && <li>另有 {currentErrors.length - 7} 项问题，请查看左侧字段提示。</li>}
@@ -135,14 +113,14 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
 
       <div className="preview-actions">
         <button type="button" className="btn btn-dark" onClick={() => onExport('folder')} disabled={exportBlocked} title={exportBlocked ? '先修正左侧标红的问题，再导出数据包' : '导出为包含 pack.mcmeta 的文件夹'}>
-          <FolderOutput size={17} /><span><strong>导出文件夹</strong><small>生成到所选父目录的新文件夹</small></span>
+          <FolderOutput size={17} /><span><strong>导出文件夹</strong><small>适合本地调试</small></span>
         </button>
         <button type="button" className="btn btn-accent" onClick={() => onExport('zip')} disabled={exportBlocked} title={exportBlocked ? '先修正左侧标红的问题，再导出数据包' : '导出为可直接分发的 ZIP 压缩包'}>
-          <FileArchive size={17} /><span><strong>导出 ZIP</strong><small>单个压缩包，解压即标准数据包</small></span>
+          <FileArchive size={17} /><span><strong>导出 ZIP</strong><small>适合分享与分发</small></span>
         </button>
       </div>
 
-      <div className="preview-footnote"><Info size={13} /><span>JSON 使用 UTF-8 编码与两空格缩进；导出前还会在主进程按所选版本的 Schema 再校验一次，失败时不会写入文件。</span></div>
+      <div className="preview-footnote"><Info size={13} /><span>导出前将按目标版本再次校验，失败时不会写入文件。</span></div>
     </aside>
   )
 }

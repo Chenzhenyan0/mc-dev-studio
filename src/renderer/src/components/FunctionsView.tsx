@@ -54,9 +54,8 @@ export default function FunctionsView({ validation }: { validation: ProjectValid
     <div className="view-scroll module-view function-view">
       <div className="view-head module-view-head">
         <div>
-          <span className="section-kicker">DATA PACK · FUNCTIONS</span>
           <h1>函数与标签</h1>
-          <p>按 Minecraft Wiki 的函数规则编辑 <code>.mcfunction</code> 文件，并把常用函数挂到 <code>load</code> 或 <code>tick</code> 标签。Java 1.21 起目录为 <code>function</code>，更早版本自动使用 <code>functions</code>。</p>
+          <p>编辑 <code>.mcfunction</code> 文件，选择在加载时或每刻执行。目录会根据目标版本自动调整。</p>
         </div>
         <div className="module-head-chips">
           <span className="module-version-chip">Java {project.version} · {directory}</span>
@@ -77,7 +76,6 @@ export default function FunctionsView({ validation }: { validation: ProjectValid
         <section id="function-files" className="panel function-list-panel">
           <div className="panel-heading">
             <div>
-              <span className="section-kicker">01 · FUNCTION FILES</span>
               <h2>函数文件</h2>
             </div>
             <button type="button" className="soft-btn" onClick={() => addFunction()}><Plus size={14} />新建函数</button>
@@ -127,13 +125,12 @@ export default function FunctionsView({ validation }: { validation: ProjectValid
             <div className="function-empty-editor">
               <span className="function-empty-icon"><Terminal size={26} /></span>
               <h2>选择一个函数开始编辑</h2>
-              <p>左侧列表会显示每个函数的路径、标签和校验状态。也可以直接新建一个函数。</p>
+              <p>在函数列表中选择文件，或新建函数后编辑命令。</p>
             </div>
           ) : (
             <>
               <div className="panel-heading">
                 <div>
-                  <span className="section-kicker">02 · FUNCTION CONTENT</span>
                   <h2>{active.name || '未命名函数'}</h2>
                 </div>
                 <div className="function-editor-actions">
@@ -174,6 +171,24 @@ export default function FunctionsView({ validation }: { validation: ProjectValid
                 </div>
               </div>
 
+              <div className="field-block function-content-field">
+                <div className="field-label-row">
+                  <label htmlFor="function-content">函数内容</label>
+                  <span className="label-tip">每行一条命令 · 不带前导 / · # 开头是注释</span>
+                </div>
+                <textarea
+                  id="function-content"
+                  className="function-code-input"
+                  value={active.content}
+                  onChange={(event) => updateFunction(active.id, { content: event.target.value })}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder={'# 加载时执行的示例\nsay 欢迎来到服务器！\n\n# 宏函数示例\n$say 你好，$(name)'}
+                />
+                <p className="field-hint">多行命令可在行末用 <code>\\</code> 接续；宏行以 <code>$</code> 开头，用 <code>$(名称)</code> 取参数。</p>
+                <IssueList issues={activeIssues} />
+              </div>
+
               <div className="function-tag-row">
                 {FUNCTION_TAG_META.map((tag) => (
                   <div key={tag.value} className="function-tag-card">
@@ -191,24 +206,6 @@ export default function FunctionsView({ validation }: { validation: ProjectValid
                     ><span /></button>
                   </div>
                 ))}
-              </div>
-
-              <div className="field-block function-content-field">
-                <div className="field-label-row">
-                  <label htmlFor="function-content">函数内容</label>
-                  <span className="label-tip">每行一条命令 · 不带前导 / · # 开头是注释</span>
-                </div>
-                <textarea
-                  id="function-content"
-                  className="function-code-input"
-                  value={active.content}
-                  onChange={(event) => updateFunction(active.id, { content: event.target.value })}
-                  spellCheck={false}
-                  autoComplete="off"
-                  placeholder={'# 加载时执行的示例\nsay 欢迎来到服务器！\n\n# 宏函数示例\n$say 你好，$(name)'}
-                />
-                <p className="field-hint">多行命令可在行末用 <code>\\</code> 接续；宏行以 <code>$</code> 开头，用 <code>$(名称)</code> 取参数。</p>
-                <IssueList issues={activeIssues} />
               </div>
 
               <div className="function-output">

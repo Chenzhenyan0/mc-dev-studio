@@ -21,7 +21,7 @@ export default function ConfirmDialog({ open, title, message, confirmLabel, canc
         <h2 id="confirm-dialog-title">{title}</h2>
         <p>{message}</p>
         <div className="confirm-actions">
-          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} autoFocus>{cancelLabel}</button>
+          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} data-initial-focus>{cancelLabel}</button>
           <button type="button" className={`btn ${danger ? 'btn-danger-solid' : 'btn-primary'}`} onClick={onConfirm} disabled={busy}>{busy ? '请稍候…' : confirmLabel}</button>
         </div>
       </div>

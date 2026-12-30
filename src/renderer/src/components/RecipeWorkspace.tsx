@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  ArrowRight,
   ChevronRight,
   Copy,
   Info,
@@ -8,11 +7,10 @@ import {
   Lightbulb,
   List,
   Minus,
-  MousePointerClick,
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
+  CheckCircle2,
   Trash2,
   Wand2,
   X
@@ -94,10 +92,52 @@ export default function RecipeWorkspace({
   const validPathParts = !validateNamespace(recipe.namespace) && recipe.name && !recipe.name.startsWith('/') && !recipe.name.endsWith('/')
   const outputPath = validPathParts ? recipePathForVersion(recipe, version) : '修正命名空间与配方名后显示保存位置'
 
-  function assign(rawId: string) {
+  const [dragItem, setDragItem] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<number | 'result' | null>(null)
+
+  // 仅接受由本工作台物品库发起的拖动，不读取外部拖放内容。
+  function dragSource(id: string) {
+    return {
+      draggable: true,
+      onDragStart(event: React.DragEvent<HTMLButtonElement>) {
+        event.dataTransfer.effectAllowed = 'copy'
+        event.dataTransfer.setData('application/x-studio-item', id)
+        setDragItem(id)
+      },
+      onDragEnd() {
+        setDragItem(null)
+        setDropTarget(null)
+      }
+    }
+  }
+
+  function dropZone(target: number | 'result') {
+    return {
+      'data-drop': dropTarget === target || undefined,
+      onDragOver(event: React.DragEvent<HTMLButtonElement>) {
+        if (!dragItem) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'copy'
+        setDropTarget(target)
+      },
+      onDragLeave(event: React.DragEvent<HTMLButtonElement>) {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null)
+      },
+      onDrop(event: React.DragEvent<HTMLButtonElement>) {
+        event.preventDefault()
+        if (!dragItem) return
+        setDragItem(null)
+        setDropTarget(null)
+        setSelected(target)
+        assign(dragItem, target)
+      }
+    }
+  }
+
+  function assign(rawId: string, target = selected) {
     const parsed = parseItemId(rawId)
     if (!parsed.ok) return
-    if (selected === 'result') {
+    if (target === 'result') {
       const info = getItemInfo(parsed.id, version)
       const max = info.exists ? info.maxStack : 99
       const nextCount = Math.min(Math.max(1, Number.isFinite(recipe.count) ? recipe.count : 1), max)
@@ -105,7 +145,7 @@ export default function RecipeWorkspace({
       setQuery('')
       return
     }
-    const current = selected
+    const current = target
     onSlot(current, parsed.id)
     for (let offset = 1; offset <= 9; offset++) {
       const index = (current + offset) % 9
@@ -118,6 +158,7 @@ export default function RecipeWorkspace({
   }
 
   function handleSearchKey(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'Enter') {
       event.preventDefault()
       if (results.length > 0) assign(results[0].id)
@@ -146,11 +187,10 @@ export default function RecipeWorkspace({
             <span>{recipe.namespace || '未选择命名空间'}</span>
           </div>
           <h1>{recipe.name || '未命名配方'}</h1>
-          <p>{RECIPE_KIND_META[recipe.kind].description}</p>
         </div>
         <div className="workspace-head-actions">
           <span className={`health-pill ${recipeErrors > 0 ? 'bad' : recipeWarnings > 0 ? 'warn' : 'good'}`}>
-            {recipeErrors > 0 ? <AlertCircle size={14} /> : recipeWarnings > 0 ? <Lightbulb size={14} /> : <Sparkles size={14} />}
+            {recipeErrors > 0 ? <AlertCircle size={14} /> : recipeWarnings > 0 ? <Lightbulb size={14} /> : <CheckCircle2 size={14} />}
             {recipeErrors > 0 ? `待修正 ${recipeErrors} 项` : recipeWarnings > 0 ? `${recipeWarnings} 条提醒` : '校验通过'}
           </span>
           <button type="button" className="soft-btn" onClick={onDuplicate} title="复制当前配方"><Copy size={15} />复制</button>
@@ -158,15 +198,7 @@ export default function RecipeWorkspace({
         </div>
       </div>
 
-      <section className="panel basic-panel">
-        <div className="panel-heading">
-          <div>
-            <span className="section-kicker">01 · 配方身份</span>
-            <h2>基本信息</h2>
-          </div>
-          <span className="heading-note"><Info size={14} />名称决定 JSON 文件保存在数据包里的位置</span>
-        </div>
-
+      <section className="panel basic-panel" aria-label="配方设置">
         <div className="kind-switch" role="radiogroup" aria-label="配方类型">
           {(Object.keys(RECIPE_KIND_META) as RecipeKind[]).map((kind) => {
             const meta = RECIPE_KIND_META[kind]
@@ -178,15 +210,21 @@ export default function RecipeWorkspace({
                 type="button"
                 role="radio"
                 aria-checked={active}
+                title={meta.description}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+                  event.preventDefault()
+                  event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[aria-checked="false"]')?.focus()
+                  setKind(kind === 'shaped' ? 'shapeless' : 'shaped')
+                }}
                 className={`kind-option ${active ? 'active' : ''}`}
                 onClick={() => setKind(kind)}
               >
                 <span className="kind-option-icon"><Icon size={19} /></span>
                 <span className="kind-option-text">
                   <strong>{meta.label}</strong>
-                  <small>{kind === 'shaped' ? '摆放位置会影响合成结果' : '只统计材料，不关心位置'}</small>
                 </span>
-                <span className="radio-dot" aria-hidden="true" />
               </button>
             )
           })}
@@ -204,32 +242,25 @@ export default function RecipeWorkspace({
                 {nsOptions.map((namespace) => <option key={namespace} value={namespace}>{namespace}</option>)}
               </select>
             </div>
-            <p className="field-hint">数据包里的内容分组，通常用项目或团队名，例如 <code>workshop</code>。</p>
             <Issues issues={issues} path="recipe.namespace" />
           </div>
 
           <div className="field-block">
             <div className="field-label-row">
               <label htmlFor="recipe-name">配方名</label>
-              <span className="label-tip">可含子目录，例如 <code>tools/spare_pickaxe</code></span>
+              <span className="label-tip">支持子目录</span>
             </div>
             <div className="joined-input suffix">
               <span className="joined-prefix">{profile.recipeDir}/</span>
               <input id="recipe-name" value={recipe.name} onChange={(event) => onUpdate({ name: event.target.value })} placeholder="my_first_recipe" spellCheck={false} autoComplete="off" aria-invalid={issues.some((issue) => issue.path === 'recipe.name' && issue.severity === 'error')} />
               <span className="joined-suffix">.json</span>
             </div>
-            <p className="field-hint">只使用小写英文字母、数字、下划线、短横线和点；可以用斜杠分目录。</p>
             <Issues issues={issues} path="recipe.name" />
           </div>
         </div>
 
-        <div className="path-preview">
-          <span>保存位置</span>
-          <code>{outputPath}</code>
-        </div>
-
         <details className="advanced-details">
-          <summary>配方书与进阶选项<span>可选 · 控制配方在游戏配方书里的分组、分类与解锁提示</span></summary>
+          <summary>配方书与进阶选项<span title={outputPath}>{outputPath}</span></summary>
           <div className="advanced-grid">
             <div className="field-block">
               <label htmlFor="recipe-category">配方书分类</label>
@@ -267,7 +298,6 @@ export default function RecipeWorkspace({
       <section className="panel workbench-panel">
         <div className="panel-heading">
           <div>
-            <span className="section-kicker">02 · {recipe.kind === 'shaped' ? '有序摆放' : '无序材料'}</span>
             <h2>{recipe.kind === 'shaped' ? '合成工作台' : '材料清单'}</h2>
           </div>
           <span className={`type-stamp ${recipe.kind}`}><span />{profile.id} · 格式 {packFormatLabelOf(profile.id)}</span>
@@ -277,12 +307,12 @@ export default function RecipeWorkspace({
           <div className="workbench-left">
             <div className="target-bar">
               <div className="target-current">
-                <span className="target-label">{selected === 'result' ? '正在选择产物' : `正在选择 · ${slotPosition(selected)}`}</span>
+                <span className="target-label">{selected === 'result' ? '正在选择产物' : `选择材料 · ${slotPosition(selected)}`}</span>
                 <span className="target-value">
                   {targetValue ? (
                     <><ItemGlyph id={targetValue} size={22} /><strong>{targetInfo?.label}</strong><code>{targetInfo?.id}</code></>
                   ) : (
-                    <span className="target-empty">这一格还是空的，从右侧物品库点选材料</span>
+                    <span className="target-empty">从物品库点选或拖入物品</span>
                   )}
                 </span>
               </div>
@@ -303,6 +333,7 @@ export default function RecipeWorkspace({
                     <button
                       type="button"
                       className="craft-slot"
+                      {...dropZone(index)}
                       onClick={() => setSelected(index)}
                       aria-pressed={active}
                       aria-label={`${slotPosition(index)}，${slot ? `已放 ${info?.label}（${slot}）` : '空'}`}
@@ -310,9 +341,8 @@ export default function RecipeWorkspace({
                     >
                       {slot ? (
                         <>
-                          <ItemGlyph id={slot} size={38} className="slot-glyph" />
+                          <ItemGlyph key={slot} id={slot} size={36} className="slot-glyph" />
                           <span className="slot-caption">{info?.label}</span>
-                          <span className="slot-id">{info?.id}</span>
                         </>
                       ) : (
                         <>
@@ -331,7 +361,7 @@ export default function RecipeWorkspace({
             </div>
 
             <div className="grid-legend">
-              <span><i className="legend-dot accent" />{recipe.kind === 'shaped' ? '先选格子，再选物品；外圈空行和空列会自动裁掉。' : '不需要考虑位置或顺序；同一种材料放两次就会写两次。'}</span>
+              <span><i className="legend-dot accent" />{recipe.kind === 'shaped' ? '拖入物品或选格后点选，自动裁去外围空行和空列。' : '位置不限，每格计一份材料，可重复放入。'}</span>
             </div>
             <div className="slot-issues">
               {issues.filter((issue) => issue.path === 'recipe.slots' || issue.path.startsWith('recipe.slots.')).map((issue, index) => (
@@ -357,7 +387,7 @@ export default function RecipeWorkspace({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={handleSearchKey}
-                placeholder="搜索中文名或英文 ID，如 钻石 / diamond"
+                placeholder="搜索中文名或物品 ID"
                 spellCheck={false}
                 autoComplete="off"
               />
@@ -368,7 +398,7 @@ export default function RecipeWorkspace({
             </div>
             <div className="palette-list" role="listbox" aria-label="物品搜索结果">
               {results.map((item: SearchItem) => (
-                <button type="button" role="option" aria-selected={false} key={item.id} className="palette-item" onClick={() => assign(item.id)} title={`放入 ${item.label}（${item.id}） · 最大堆叠 ${item.maxStack}`}>
+                <button type="button" role="option" aria-selected={false} key={item.id} className="palette-item" {...dragSource(item.id)} onClick={() => assign(item.id)} title={`放入 ${item.label}（${item.id}） · 最大堆叠 ${item.maxStack}`}>
                   <ItemGlyph id={item.id} size={28} />
                   <span className="palette-item-text"><strong>{item.label}</strong><code>{item.id}</code></span>
                   <span className="stack-badge">×{item.maxStack}</span>
@@ -376,7 +406,7 @@ export default function RecipeWorkspace({
                 </button>
               ))}
               {customId && (
-                <button type="button" className="palette-item custom" onClick={() => assign(customId)} title="使用自定义或模组物品 ID">
+                <button type="button" className="palette-item custom" {...dragSource(customId)} onClick={() => assign(customId)} title="使用自定义或模组物品 ID">
                   <span className="custom-plus"><Wand2 size={16} /></span>
                   <span className="palette-item-text"><strong>使用自定义物品 ID</strong><code>{customId}</code></span>
                   <span className="custom-tag">模组</span>
@@ -390,48 +420,39 @@ export default function RecipeWorkspace({
                 </div>
               )}
             </div>
-            <p className="palette-foot"><Info size={13} />列表只显示当前 Java {profile.id} 存在的原版物品；按 Enter 可选用第一项。</p>
+            <p className="palette-foot"><Info size={13} />Enter 选用首项，Esc 清空搜索。</p>
           </div>
-        </div>
-      </section>
-
-      <section className={`panel result-panel ${selected === 'result' ? 'targeting' : ''}`}>
-        <div className="panel-heading">
-          <div>
-            <span className="section-kicker">03 · 合成产物</span>
-            <h2>产出什么？</h2>
-          </div>
-          <span className="heading-note"><MousePointerClick size={14} />点击产物格，再从右侧物品库挑选产物</span>
-        </div>
-        <div className="result-layout">
-          <button type="button" className={`result-box ${selected === 'result' ? 'selected' : ''} ${issues.some((issue) => issue.path === 'recipe.result' && issue.severity === 'error') ? 'invalid' : ''}`} onClick={() => setSelected('result')} aria-pressed={selected === 'result'} aria-label="选择产物物品">
-            {recipe.result ? <ItemGlyph id={recipe.result} size={46} /> : <Plus size={24} />}
-            {selected === 'result' && <span className="result-target-dot">正在选择</span>}
-          </button>
-          <ArrowRight size={20} className="result-arrow" />
-          <div className="result-copy">
-            <span className="eyebrow">产物物品</span>
-            {recipe.result ? (
-              <>
-                <strong>{getItemInfo(recipe.result, version).label}</strong>
-                <code>{getItemInfo(recipe.result, version).id}</code>
-              </>
-            ) : (
-              <span className="result-placeholder">还没有选择产物。点击左边的产物格，然后在物品库里搜索或点选。</span>
-            )}
-            <Issues issues={issues} path="recipe.result" />
-          </div>
-          <div className="result-divider" />
-          <div className="result-count">
-            <label htmlFor="result-count">每次产出数量</label>
-            <div className="stepper">
-              <button type="button" onClick={() => onUpdate({ count: Math.max(1, Math.floor(recipe.count || 1) - 1) })} disabled={!Number.isFinite(recipe.count) || recipe.count <= 1} aria-label="减少产出数量"><Minus size={15} /></button>
-              <input id="result-count" type="number" min={1} max={maxResultStack} step={1} value={Number.isFinite(recipe.count) ? recipe.count : ''} onChange={(event) => { const value = event.target.valueAsNumber; onUpdate({ count: Number.isFinite(value) ? value : 0 }) }} aria-invalid={issues.some((issue) => issue.path === 'recipe.count' && issue.severity === 'error')} />
-              <button type="button" onClick={() => onUpdate({ count: Math.min(maxResultStack, Math.floor(recipe.count || 0) + 1) })} disabled={!Number.isFinite(recipe.count) || recipe.count >= maxResultStack} aria-label="增加产出数量"><Plus size={15} /></button>
+          <section aria-label="合成产物" className={`result-panel ${selected === 'result' ? 'targeting' : ''}`}>
+            <div className="result-layout">
+              <button type="button" {...dropZone('result')} className={`result-box ${selected === 'result' ? 'selected' : ''} ${issues.some((issue) => issue.path === 'recipe.result' && issue.severity === 'error') ? 'invalid' : ''}`} onClick={() => setSelected('result')} aria-pressed={selected === 'result'} aria-label="选择产物物品">
+                {recipe.result ? <ItemGlyph key={recipe.result} id={recipe.result} size={38} className="slot-glyph" /> : <Plus size={24} />}
+                {selected === 'result' && <span className="result-target-dot">正在选择</span>}
+              </button>
+              <div className="result-copy">
+                <span className="eyebrow">合成产物</span>
+                {recipe.result ? (
+                  <>
+                    <strong>{getItemInfo(recipe.result, version).label}</strong>
+                    <code>{getItemInfo(recipe.result, version).id}</code>
+                  </>
+                ) : (
+                  <span className="result-placeholder">点选或拖入产物</span>
+                )}
+                <Issues issues={issues} path="recipe.result" />
+              </div>
+              <div className="result-divider" />
+              <div className="result-count">
+                <label htmlFor="result-count">产出数量</label>
+                <div className="stepper">
+                  <button type="button" onClick={() => onUpdate({ count: Math.max(1, Math.floor(recipe.count || 1) - 1) })} disabled={!Number.isFinite(recipe.count) || recipe.count <= 1} aria-label="减少产出数量"><Minus size={15} /></button>
+                  <input id="result-count" type="number" min={1} max={maxResultStack} step={1} value={Number.isFinite(recipe.count) ? recipe.count : ''} onChange={(event) => { const value = event.target.valueAsNumber; onUpdate({ count: Number.isFinite(value) ? value : 0 }) }} aria-invalid={issues.some((issue) => issue.path === 'recipe.count' && issue.severity === 'error')} />
+                  <button type="button" onClick={() => onUpdate({ count: Math.min(maxResultStack, Math.floor(recipe.count || 0) + 1) })} disabled={!Number.isFinite(recipe.count) || recipe.count >= maxResultStack} aria-label="增加产出数量"><Plus size={15} /></button>
+                </div>
+                <span className="count-hint">{recipe.result ? (getItemInfo(recipe.result, version).exists ? `最多 ${maxResultStack} 个` : '自定义物品：1–99') : '选择后自动限量'}</span>
+                <Issues issues={issues} path="recipe.count" />
+              </div>
             </div>
-            <span className="count-hint">{recipe.result ? (getItemInfo(recipe.result, version).exists ? `此物品最大堆叠 ${maxResultStack}，一次合成不能超过它。` : '自定义物品无法离线核实堆叠数，按 1–99 校验。') : '选择产物后会自动限制最大数量。'}</span>
-            <Issues issues={issues} path="recipe.count" />
-          </div>
+          </section>
         </div>
       </section>
 

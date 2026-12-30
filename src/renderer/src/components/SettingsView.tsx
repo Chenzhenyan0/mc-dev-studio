@@ -61,7 +61,6 @@ export default function SettingsView({ errorsByPath }: { errorsByPath: Record<st
   return (
     <div className="view-scroll">
       <div className="view-head">
-        <span className="section-kicker">PROJECT · SETTINGS</span>
         <h1>数据包设置</h1>
         <p>这里的内容会写入 <code>pack.mcmeta</code>，并决定所有配方与函数按哪个 Java 版本生成。修改后右侧预览和校验会立即更新。</p>
       </div>

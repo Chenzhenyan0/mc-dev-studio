@@ -152,7 +152,7 @@ export default function AIAssistantWorkspace() {
   }
 
   function handleComposerKey(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
       void sendPrompt()
     }
@@ -165,7 +165,6 @@ export default function AIAssistantWorkspace() {
           <div className="ai-title">
             <span className="ai-orb"><Sparkles size={20} /></span>
             <div>
-              <span className="section-kicker">AI DEVELOPMENT COPILOT</span>
               <h1>AI 辅助开发</h1>
               <p>把当前工作台的配置和校验问题交给你的 OpenAI 兼容模型，获取中文开发建议。</p>
             </div>
@@ -178,10 +177,10 @@ export default function AIAssistantWorkspace() {
 
         <div className="ai-context-bar">
           <LucianSwitch checked={useContext} onChange={setUseContext} label="附带当前项目上下文" />
-          <select value={contextModule} onChange={(event) => setContextModule(event.target.value as ContextModule)} aria-label="选择上下文工作台">
+          <select disabled={!useContext} value={contextModule} onChange={(event) => setContextModule(event.target.value as ContextModule)} aria-label="选择上下文工作台">
             {(Object.keys(CONTEXT_LABELS) as ContextModule[]).map((key) => <option key={key} value={key}>{CONTEXT_LABELS[key]}</option>)}
           </select>
-          <span className="ai-context-size">约 {Math.ceil(contextPreview.length / 4)} tokens</span>
+          <span className="ai-context-size">{useContext ? `约 ${Math.ceil(contextPreview.length / 4)} tokens` : '不附带项目'}</span>
         </div>
 
         <div className="ai-messages" aria-live="polite">
@@ -190,11 +189,13 @@ export default function AIAssistantWorkspace() {
               <span className="ai-empty-orb"><Bot size={29} /></span>
               <h2>{configured ? '从当前工程开始提问' : '先配置你的 AI 服务'}</h2>
               <p>{configured ? '我会读取你勾选的工作台文本配置，但不会看到 API Key，也不会直接改写文件。' : '在右侧填写 Base URL、模型和 API Key。支持 OpenAI 兼容的 /chat/completions 接口。'}</p>
-              <div className="ai-suggestions">
+              {configured ? <div className="ai-suggestions">
                 <button type="button" onClick={() => void sendPrompt('请检查当前项目，指出最可能出错的地方，并按优先级给出修正步骤。')}>检查当前项目</button>
                 <button type="button" onClick={() => void sendPrompt('请根据当前校验错误，逐条解释原因和修复方法。')}>解释校验错误</button>
                 <button type="button" onClick={() => void sendPrompt('请给我一个下一步可运行的开发切片建议，不要泛泛而谈。')}>下一步开发建议</button>
-              </div>
+              </div> : (
+                <button type="button" className="btn btn-primary" onClick={() => document.getElementById('ai-base-url')?.focus()}>配置连接</button>
+              )}
             </div>
           ) : messages.map((message) => (
             <article key={message.id} className={`ai-message ${message.role}`}>
@@ -208,6 +209,7 @@ export default function AIAssistantWorkspace() {
 
         <div className="ai-composer">
           <textarea
+            aria-label="发送给 AI 助手的消息"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={handleComposerKey}
@@ -221,7 +223,7 @@ export default function AIAssistantWorkspace() {
       </section>
 
       <aside className="ai-settings-panel">
-        <div className="ai-settings-head"><span className="section-kicker">CONNECTION</span><h2>AI 服务配置</h2><p>兼容 OpenAI Chat Completions 协议。Base URL 可填到 <code>/v1</code>，也可填完整 <code>/chat/completions</code> 地址。</p></div>
+        <div className="ai-settings-head"><h2>AI 服务配置</h2><p>兼容 OpenAI Chat Completions 协议。Base URL 可填到 <code>/v1</code>，也可填完整 <code>/chat/completions</code> 地址。</p></div>
         {configLoading ? (
           <div className="ai-config-loading"><LoaderCircle size={17} className="spin" />正在读取配置…</div>
         ) : (

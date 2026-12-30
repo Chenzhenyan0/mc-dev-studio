@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
 import './lucian.css'
+import './chrome.css'
+import './recipe.css'
+import './modules.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

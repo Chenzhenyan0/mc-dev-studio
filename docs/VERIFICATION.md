@@ -1,7 +1,56 @@
-# 0.5.2 构建与验收记录
+# 0.5.3 构建与验收记录
+
+本次交付为 **Windows x64 自签名发行版**。`package.json` 与锁文件均为 0.5.3，`.mcstudio` 保持 `schemaVersion: 1`。旧版的签名、哈希、安装记录和在线版本核验不能作为本版的验收证据。
+
+## 0.5.3 源码与界面验收
+
+环境：Windows 11 x64、Node.js 24.19.0、Electron 45.8.2、Vite 8.4.6。短窗口布局定稿后，按以下顺序重新执行：
+
+| 检查 | 结果 |
+|---|---|
+| `npm run typecheck` | `tsc --noEmit` 通过 |
+| `npm test` | 11 个测试文件，94 项全部通过 |
+| `npm run build` | 主进程、预加载和渲染器构建通过；`out/` 不是安装包 |
+| `npm run e2e` | 源码构建的真实 Electron 窗口：11 步通过，页面错误和控制台错误均为 0；本地模拟对话 2 次、模型请求 2 次 |
+
+覆盖首屏材质与 JSON 预览、1160×700 并排布局、筛选与预览折叠、减少动态效果、导入与实例切换、工程保存重开、函数和 tick 标签、文件夹与 ZIP 回读、未知文件保留、材料和产物拖放、规划入口、扩展工坊及本地模拟 AI。未使用真实服务凭据。
+
+### 布局与复制反馈补测
+
+以下是 **Edge 离线静态组件** 的补充测量，不是 Electron E2E 的逐像素断言。使用材质就绪的示例配方和单个新函数，保持右侧预览展开，纵坐标从视口顶部计，单位为 CSS 像素。
+
+| 视口 | 产物行底部 | 函数输入区顶部 | 函数标签、预览栏横向溢出 |
+|---|---:|---:|---|
+| 1160×700 | 682 | 498 | 无 |
+| 1280×800 | 727 | 499 | 无 |
+| 1480×930 | 864 | 444 | 无 |
+
+短窗口的函数标签在输入区下方，可滚动查看。加载提示、导入横幅、长名称、校验信息和展开高级设置会改变实际占用。复制按钮在隔离组件中通过成功反馈、内容变化、超时清除、降级复制、焦点恢复、失败提示和空值禁用检查；未改动系统剪贴板。
+
+同一批次的截图：[配方工作台](screenshots/v0.5.3/workspace.png) · [函数与标签](screenshots/v0.5.3/functions.png) · [扩展工坊](screenshots/v0.5.3/extensions.png) · [AI 助手](screenshots/v0.5.3/ai-assistant.png)。界面参考与许可见 [Lucian UX/UI 声明](LUCIAN-NOTICE.txt)。
+
+### 0.5.3 本地包与验收边界
+
+- 签名包使用本地 electron-builder 26.18.0 和工程配置，目标为 x64 ZIP、NSIS；设置 `--publish never`，保留图标和版本信息；通过 `scripts/dist-signed.mjs` 使用临时自签名证书为应用 exe 与安装包签名。不修改历史 `release/`。
+- `MC Dev Studio-0.5.3-win.zip` 应完整解压后运行 `MC Dev Studio.exe`；`MC Dev Studio Setup 0.5.3.exe` 为安装器；`MC Dev Studio-0.5.3-source.zip` 为不带依赖与构建输出的源码。三个文件的 SHA-256 以同目录 `SHA256SUMS.txt` 为准。
+- 打包态验收以 **从交付 ZIP 解压出的 EXE** 为目标，设置 `MC_E2E_EXE` 后运行 `npm run e2e`。最终复测结果记录在包外 `CHECKS.md`，避免将构建后产生的结果预写进源码。
+- 真实 Minecraft 加载或命令执行、真实第三方 AI 及本轮 53 个版本的在线重检未在签名发行阶段重做。资源包、服务端插件和模组工作台仍是规划占位，不提供导出。
+
+### 0.5.3 签名与发行补记
+
+- 签名使用 `scripts/create-signing-cert.ps1` 生成的临时自签名证书（`CN=Chen_Zhenyan, O=Chen_Zhenyan, C=CN`，有效期至 2029-12-30），通过 `scripts/dist-signed.mjs` 对应用 exe 与 NSIS 安装包签名；临时 PFX 与证书存储条目在打包结束后删除。
+- 签名包哈希见 `release/SHA256SUMS.txt`；`Get-AuthenticodeSignature` 返回 `UnknownError` 表示自签名根证书未受本机信任，不是未签名。商业 CA 签名未做。
+- 已对签名后的便携版 EXE 与静默安装后的安装版 EXE 分别跑通 11 步 E2E（`ok: true`，`pageErrors=[]`，`consoleErrors=[]`）；NSIS 静默安装与卸载退出码均为 `0`，安装目录已清理。
+- `app.asar` 内 `out/renderer/assets/index-DSQj8H62.js` 与 `index-DEBEyMOb.css` 均与构建目录 SHA-256 一致。
+
+---
+
+下方仅为 0.5.2 历史记录。历史证据、旧截图和导出样例保留在原工程，不随 0.5.3 源码包重复分发。
+
+## 0.5.2 构建与验收记录（历史）
 
 - 验收日期：2026-12-30（Asia/Shanghai）
-- 工作区：`C:\mc\开发3`
+- 工作区：原 0.5.2 工程根目录
 - 操作系统：Windows 11 Pro 10.0.26300 x64
 - Node.js：v24.19.0
 - npm：11.17.0
@@ -115,8 +164,9 @@ PASS。最终 `app.asar` 中 `out/renderer/assets/index-BT1Q3LF0.js` 与构建�
 静默安装到隔离目录：
 
 ```powershell
+$target = Join-Path $PWD '.cache\final-install-v052'
 Start-Process -FilePath 'release\MC Dev Studio Setup 0.5.2.exe' `
-  -ArgumentList '/S','/D=C:\mc\开发3\.cache\final-install-v052' -Wait
+  -ArgumentList '/S',"/D=$target" -Wait
 ```
 
 结果：

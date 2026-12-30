@@ -45,7 +45,7 @@ export default function ImportModal({ open, onClose, onImport }: ImportModalProp
       </div>
 
       <div className="import-options">
-        <button type="button" className="import-option" onClick={() => choose('project')} disabled={Boolean(busy)} autoFocus>
+        <button type="button" className="import-option" onClick={() => choose('project')} disabled={Boolean(busy)} data-initial-focus>
           <span className="import-option-icon folder"><FileCog size={28} /></span>
           <span className="import-option-text">
             <strong>.mcstudio 工程文件</strong>

@@ -24,7 +24,7 @@ export default function TopBar({ module, projectName, statusLabel, statusKind, e
         <span className="brand-mark"><img src={appIcon} alt="" /></span>
         <span className="brand-text">
           <strong>MC Dev Studio</strong>
-          <span>Java 版 · 一体化开发工坊</span>
+          <span>Minecraft Java 版</span>
         </span>
       </div>
 

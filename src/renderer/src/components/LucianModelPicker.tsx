@@ -19,6 +19,7 @@ export default function LucianModelPicker({ models, value, onChange, onClose }: 
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const list = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return models
@@ -28,6 +29,9 @@ export default function LucianModelPicker({ models, value, onChange, onClose }: 
 
   useEffect(() => { inputRef.current?.focus() }, [])
   useEffect(() => { setActive(0) }, [query])
+  useEffect(() => {
+    listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' })
+  }, [active])
 
   function choose(index: number) {
     const model = list[index]
@@ -37,6 +41,7 @@ export default function LucianModelPicker({ models, value, onChange, onClose }: 
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (list.length === 0) return
@@ -60,6 +65,8 @@ export default function LucianModelPicker({ models, value, onChange, onClose }: 
           type="text"
           role="combobox"
           aria-expanded="true"
+          aria-controls="model-options"
+          aria-activedescendant={list[active] ? `model-choice-${active}` : undefined}
           aria-autocomplete="list"
           aria-label="搜索模型"
           placeholder="搜索模型 ID，例如 deepseek、aion"
@@ -72,10 +79,11 @@ export default function LucianModelPicker({ models, value, onChange, onClose }: 
         <kbd className="u429-kb" aria-hidden="true">esc</kbd>
       </label>
       <div className="u429-dd">
-        <div className="u429-lb" role="listbox" aria-label="模型列表">
+        <div className="u429-lb" id="model-options" ref={listRef} role="listbox" aria-label="模型列表">
           {list.length > 0 ? list.map((model, index) => (
             <div
               key={model}
+              id={`model-choice-${index}`}
               className="u429-o"
               role="option"
               aria-selected={index === active}

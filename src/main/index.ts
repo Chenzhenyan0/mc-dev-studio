@@ -21,12 +21,12 @@ export function createMainWindow(options: { show?: boolean } = {}): BrowserWindo
     minWidth: 1160,
     minHeight: 700,
     show: false,
-    backgroundColor: '#10231b',
+    backgroundColor: '#192238',
     title: 'MC Dev Studio · 一体化开发工坊',
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#10231b',
-      symbolColor: '#e7efe8',
+      color: '#192238',
+      symbolColor: '#f3f5ff',
       height: 50
     },
     autoHideMenuBar: true,

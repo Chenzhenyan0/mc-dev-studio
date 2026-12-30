@@ -66,7 +66,6 @@ export default function NamespacesView() {
   return (
     <div className="view-scroll">
       <div className="view-head">
-        <span className="section-kicker">WORKSPACE · NAMESPACES</span>
         <h1>命名空间</h1>
         <p>命名空间是数据包里的“内容归属”。导出的配方会放进 <code>data/&lt;命名空间&gt;/recipe/</code>，不同命名空间可以同名而互不冲突。</p>
       </div>

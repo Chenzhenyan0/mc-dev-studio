@@ -68,6 +68,7 @@ export default function App() {
   const resourceProject = useStudio((state) => state.resourceProject)
   const pluginProject = useStudio((state) => state.pluginProject)
   const modProject = useStudio((state) => state.modProject)
+  const activeInstanceId = useStudio((state) => state.activeInstanceId)
   const activeRecipeId = useStudio((state) => state.activeRecipeId)
   const view = useStudio((state) => state.view)
   const previewTab = useStudio((state) => state.previewTab)
@@ -87,6 +88,7 @@ export default function App() {
   const toast = useStudio((state) => state.toast)
   const loadAssets = useAssets((state) => state.load)
 
+  const [previewOpen, setPreviewOpen] = useState(true)
   const [importOpen, setImportOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [exportMode, setExportMode] = useState<'folder' | 'zip'>('zip')
@@ -385,17 +387,20 @@ export default function App() {
         onSave={() => void saveProject()}
         onExport={() => triggerExport('zip')}
       />
-      {module === 'datapack' && <DataPackTabs onClose={requestCloseInstance} />}
-      <div className={`body-grid ${compactModule ? 'planned-only' : module === 'assistant' ? 'assistant-only' : module === 'datapack' ? 'with-subnav' : 'module-only'}`}>
+      {module === 'datapack' && (
+        <DataPackTabs onClose={requestCloseInstance} previewOpen={previewOpen} onTogglePreview={() => setPreviewOpen((open) => !open)} />
+      )}
+      <div className={`body-grid ${compactModule ? 'planned-only' : module === 'assistant' ? 'assistant-only' : module === 'datapack' ? 'with-subnav' : 'module-only'}`}
+        data-preview={module === 'datapack' && !previewOpen ? 'collapsed' : undefined}>
         <ModuleRail activeVersion={activeVersion} />
-        {module === 'datapack' && <Sidebar validation={validation} />}
+        {module === 'datapack' && <Sidebar key={activeInstanceId} validation={validation} />}
         <main className="main-column">
           {module === 'datapack' && <AssetStatusNotice version={activeVersion} />}
           {project.imported && module === 'datapack' && <ImportedBanner project={project} />}
           {module === 'datapack' && view === 'recipes' && (
             activeRecipe ? (
               <RecipeWorkspace
-                key={activeRecipe.id}
+                key={`${activeInstanceId}:${activeRecipe.id}`}
                 recipe={activeRecipe}
                 version={project.version}
                 namespaces={project.namespaces}

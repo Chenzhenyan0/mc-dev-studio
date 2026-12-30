@@ -29,7 +29,8 @@ export default function WorkspaceSectionNav({ sections, ariaLabel }: { sections:
   }, [sections])
 
   function go(id: string) {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' })
   }
 
   return (

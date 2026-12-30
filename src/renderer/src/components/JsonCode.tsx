@@ -27,7 +27,7 @@ const codeTheme = EditorView.theme({
   '.cm-gutters': {
     backgroundColor: 'transparent',
     border: 'none',
-    color: '#466357',
+    color: '#8292b1',
     paddingLeft: '6px',
     userSelect: 'none'
   },
@@ -42,11 +42,11 @@ const codeTheme = EditorView.theme({
 }, { dark: true })
 
 const highlight = HighlightStyle.define([
-  { tag: tags.propertyName, color: '#8fdcc2' },
-  { tag: tags.string, color: '#f0cd88' },
-  { tag: tags.number, color: '#f29f77' },
-  { tag: [tags.bool, tags.null], color: '#a9beff' },
-  { tag: [tags.punctuation, tags.separator], color: '#75958a' },
+  { tag: tags.propertyName, color: '#b9adff' },
+  { tag: tags.string, color: '#8ae2cf' },
+  { tag: tags.number, color: '#ffbf87' },
+  { tag: [tags.bool, tags.null], color: '#96caff' },
+  { tag: [tags.punctuation, tags.separator], color: '#9baecf' },
   { tag: tags.invalid, color: '#ff8f88' }
 ])
 
@@ -75,9 +75,9 @@ export default function JsonCode({ value, ariaLabel = 'JSON 代码预览' }: { v
       view.current = null
       instance.destroy()
     }
-    // The view is created once; document updates are dispatched below.
+    // Only changing the preview file resets the editor; edits update it in place.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [ariaLabel])
 
   useEffect(() => {
     const instance = view.current
