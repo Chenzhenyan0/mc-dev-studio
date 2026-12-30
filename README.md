@@ -6,7 +6,8 @@
 
 <p><strong>数据包配方 · 函数与标签 · 实例页签 · 扩展工坊 · AI 助手</strong></p>
 
-[![Version](https://img.shields.io/badge/version-0.5.3-2f7d61?style=flat-square)](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3)
+[![Version](https://img.shields.io/badge/dev-0.5.3-d29922?style=flat-square)](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3)
+[![Roadmap](https://img.shields.io/badge/1.0.0-coming%20soon-2f7d61?style=flat-square)](#100-正式版预告)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-1f6feb?style=flat-square)](#下载与安装)
 [![Electron](https://img.shields.io/badge/Electron-45.8.2-47848f?style=flat-square)](https://www.electronjs.org/)
 [![Tests](https://img.shields.io/badge/tests-94%20passing-2f7d61?style=flat-square)](docs/VERIFICATION.md)
@@ -20,7 +21,9 @@
 >
 > **规划中，暂不提供服务**：资源包工作台、服务端插件工作台、模组工程工作台
 >
-> **最新版本**：`v0.5.3`（Windows x64，自签名发行包）
+> **当前版本**：`v0.5.3` · **开发版**（Windows x64，自签名发行包，不是最终效果）
+>
+> **1.0.0 正式版**：敬请期待 🚧
 >
 > **开发者**：陈真研（Chen_Zhenyan）
 
@@ -47,6 +50,7 @@
 - [文档导航](#文档导航)
 - [已知限制与路线图](#已知限制与路线图)
 - [常见问题](#常见问题)
+- [1.0.0 正式版预告](#100-正式版预告)
 - [版本历史](#版本历史)
 - [开发者与声明](#开发者与声明)
 
@@ -537,10 +541,26 @@ API Key 只通过 IPC 交给主进程，主进程用 `safeStorage`（Windows DPA
 
 ---
 
+## 1.0.0 正式版预告
+
+> **当前 0.5.3 是开发版，不是最终效果。** 功能和界面仍在持续打磨，后续版本可能调整交互、文案与数据结构；发布前请以对应版本的 Release 说明与 `docs/VERIFICATION.md` 为准。
+
+**1.0.0 正式版**将作为首个稳定版本，重点包括：
+
+- 数据包工作台的完整稳定性与兼容性收尾
+- 更完整的扩展工作台能力与体验统一
+- 文档、安装包、签名与发布流程的正式化
+- 更严格的跨版本回归与真实环境验收
+
+具体发布时间待定，**敬请期待 1.0.0 正式版**。如果你现在试用 0.5.3，欢迎把它当作开发预览版反馈问题与建议。
+
+---
+
 ## 版本历史
 
 | 版本 | 发布页 | 主要变化 |
 |---|---|---|
+| **v1.0.0（计划中）** | — | **首个正式版，敬请期待** |
 | **v0.5.3** | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.3) | 配方筛选与拖放、预览折叠、实例/预览页签键盘导航、复制反馈、扩展工坊搜索、减少动态效果；自签名发行 |
 | v0.5.2 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.2) | 数据包实例页签、`.mcstudio` 工程导入、规划工作台统一占位、扩展工坊移至左侧模块栏 |
 | v0.5.1 | [Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.1) | 数据包函数与标签编辑器、`supported_formats` 兼容读取、函数优化提醒 |
