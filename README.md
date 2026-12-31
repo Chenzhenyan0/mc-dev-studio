@@ -289,11 +289,10 @@ API Key 只通过 IPC 交给 Electron 主进程，主进程使用 `safeStorage`�
 |---|---:|---|---|
 | `MC Dev Studio Setup 0.5.4.exe` | 125,919,907 | `15FBD404C2FB6588` | NSIS 安装包（未签名） |
 | `MC Dev Studio-0.5.4-win.zip` | 159,943,959 | `9DDAF22E5A9E0B15` | 便携版 ZIP（未签名，解压即用） |
-| `MC Dev Studio-0.5.4-source.zip` | 2,105,829 | `E6207B178055A768` | 源码包（129 个文件，不含依赖与构建产物） |
 | `CHECKS.md` | 2,529 | — | 0.5.4 核验记录 |
-| `SHA256SUMS.txt` | 384 | — | 原包校验清单（含 `win-unpacked` 应用 exe） |
+| `SHA256SUMS.txt` | 190 | — | Release 实际资产校验清单（安装包 / 便携包） |
 
-完整 SHA-256 以 Release 页面的 `SHA256SUMS.txt` 与 `docs/VERIFICATION.md` 为准。
+完整 SHA-256 以 Release 页面的 `SHA256SUMS.txt` 与 `docs/VERIFICATION.md` 为准。源码不单独作为 Release 资产上传，使用 **Source code (zip/tar.gz)** 自动生成包（对应 `v0.5.4` 标签）。
 
 > `0.5.4-verified` 包内的 `win-unpacked/MC Dev Studio.exe`（250,923,008 字节，SHA-256 `AD05CE8FE185EC4B...`）不单独作为 Release 资产上传；请使用便携 ZIP 或安装包。
 
@@ -301,7 +300,7 @@ API Key 只通过 IPC 交给 Electron 主进程，主进程使用 `safeStorage`�
 
 - **普通使用 / 需要桌面快捷方式**：下载 `Setup` 安装包，按向导安装。
 - **免安装 / 便携使用**：下载 `win.zip`，**完整解压**到新目录后运行其中的 `MC Dev Studio.exe`；不要只复制单个 EXE。
-- **源码开发 / 自行构建**：下载 `source.zip`，按[快速开始](#快速开始)构建。
+- **源码开发 / 自行构建**：在 [v0.5.4 Release](https://github.com/Chenzhenyan0/mc-dev-studio/releases/tag/v0.5.4) 页面下载 **Source code (zip/tar.gz)**，按[快速开始](#快速开始)构建。
 
 ### 系统要求
 
