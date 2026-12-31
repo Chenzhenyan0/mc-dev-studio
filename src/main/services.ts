@@ -45,7 +45,7 @@ function successPayload(project: Project, targetPath: string, built: ReturnType<
     ok: true,
     path: targetPath,
     fileCount: built.files.size,
-    recipeCount: project.recipes.length,
+    recipeCount: built.generatedPaths.filter(path => /^data\/[^/]+\/recipes?\//.test(path)).length,
     functionCount: projectFunctions(project).length,
     preservedCount: built.preservedPaths.length,
     warnings: [...new Set(validation.warnings.map((issue) => issue.message))]

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LAB_LIMIT, templateFor } from './lab'
 import { isSafeRelativePath } from './paths'
 import type { Project } from './types'
 
@@ -63,6 +64,13 @@ const projectSchema = z.object({
   namespaces: z.array(z.string().max(512)).max(500),
   recipes: z.array(recipeSchema).max(5000),
   functions: z.array(functionSchema).max(5000).optional(),
+  lab: z.array(z.object({
+    id: z.string().min(1).max(160),
+    kind: z.string().regex(/^[a-z0-9_]{1,40}$/),
+    namespace: z.string().max(128),
+    name: z.string().max(160),
+    values: z.record(z.string().max(64), z.string().max(256))
+  }).strict()).max(LAB_LIMIT).optional(),
   imported: importedSchema.optional()
 }).strict()
 
@@ -81,7 +89,7 @@ export function parseProjectFile(text: string): Project {
   }
   const parsed = projectSchema.safeParse(data)
   if (!parsed.success) {
-    throw new Error('项目文件字段不完整、格式不受支持，或来自不兼容的软件版本。请选择由 MC Dev Studio v0.1.0 保存的 .mcstudio 项目。')
+    throw new Error('项目文件字段不完整、格式不受支持，或来自不兼容的软件版本。请选择兼容的 .mcstudio 项目。')
   }
   const project = parsed.data as Project
   const ids = new Set<string>()
@@ -93,6 +101,15 @@ export function parseProjectFile(text: string): Project {
   for (const fn of project.functions ?? []) {
     if (functionIds.has(fn.id)) throw new Error('项目文件包含重复的函数标识，无法安全打开。')
     functionIds.add(fn.id)
+  }
+  const labIds = new Set<string>()
+  for (const draft of project.lab ?? []) {
+    if (labIds.has(draft.id)) throw new Error('项目文件包含重复的数据模板标识。')
+    labIds.add(draft.id)
+    const template = templateFor(draft.kind)
+    if (!template || Object.keys(draft.values).length !== template.fields.length || template.fields.some(f => !Object.hasOwn(draft.values, f.key))) {
+      throw new Error('数据模板类型或字段不受支持，请使用与该项目兼容的软件版本。')
+    }
   }
   if (project.imported) {
     const files = project.imported.files

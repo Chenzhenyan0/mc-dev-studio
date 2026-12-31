@@ -6,6 +6,7 @@ import './lucian.css'
 import './chrome.css'
 import './recipe.css'
 import './modules.css'
+import './lab.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, CheckCircle2, ChevronRight, Folder, HardDrive, LayoutGrid, List, Plus, Search, Settings, Terminal, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, ChevronRight, Folder, HardDrive, LayoutGrid, List, Blocks, Plus, Search, Settings, Terminal, X } from 'lucide-react'
 import CrystalMark from './CrystalMark'
 import { useStudio, type View } from '../store'
 import { packFormatLabelOf } from '../../../shared/minecraft/versions'
@@ -8,6 +8,7 @@ import type { ProjectValidation } from '../../../shared/domain/types'
 const NAV: Array<{ id: View; label: string; icon: typeof LayoutGrid }> = [
   { id: 'recipes', label: '配方工作台', icon: LayoutGrid },
   { id: 'functions', label: '函数与标签', icon: Terminal },
+  { id: 'lab', label: '数据模板', icon: Blocks },
   { id: 'namespaces', label: '命名空间', icon: Folder },
   { id: 'settings', label: '数据包设置', icon: Settings }
 ]
@@ -41,6 +42,7 @@ export default function Sidebar({ validation }: { validation: ProjectValidation 
   const counts: Partial<Record<View, number>> = {
     recipes: project.recipes.length,
     functions: project.functions?.length ?? 0,
+    lab: project.lab?.length ?? 0,
     namespaces: project.namespaces.length
   }
 

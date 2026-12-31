@@ -15,6 +15,7 @@ import DataPackTabs from './components/DataPackTabs'
 import PlannedWorkspace from './components/PlannedWorkspace'
 import RecipeWorkspace from './components/RecipeWorkspace'
 import FunctionsView from './components/FunctionsView'
+import LabView from './components/LabView'
 import EmptyWorkspace from './components/EmptyWorkspace'
 import NamespacesView from './components/NamespacesView'
 import SettingsView from './components/SettingsView'
@@ -415,6 +416,7 @@ export default function App() {
               <EmptyWorkspace imported={Boolean(project.imported)} onAdd={(kind) => addRecipe(kind)} onImport={() => setImportOpen(true)} />
             )
           )}
+          {module === 'datapack' && view === 'lab' && <LabView key={activeInstanceId} validation={validation} />}
           {module === 'datapack' && view === 'namespaces' && <NamespacesView />}
           {module === 'datapack' && view === 'functions' && <FunctionsView validation={validation} />}
           {module === 'datapack' && view === 'settings' && <SettingsView errorsByPath={globalErrorsByPath} />}
@@ -426,6 +428,7 @@ export default function App() {
           <PreviewPane
             project={project}
             activeRecipe={activeRecipe}
+            labOpen={view === 'lab'}
             validation={validation}
             tab={previewTab}
             onTab={setPreviewTab}

@@ -2,7 +2,9 @@ import { test, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import App from '../src/renderer/src/App'
 import EmptyWorkspace from '../src/renderer/src/components/EmptyWorkspace'
-import { createSampleProject } from '../src/shared/domain/project'
+import { createSampleProject, validateProject } from '../src/shared/domain/project'
+import LabView from '../src/renderer/src/components/LabView'
+import ExtensionsView from '../src/renderer/src/components/ExtensionsView'
 import { useStudio } from '../src/renderer/src/store'
 
 test('首屏离线渲染包含完整中文工作台、版本与三个主区域', () => {
@@ -32,6 +34,15 @@ test('首屏离线渲染包含完整中文工作台、版本与三个主区域',
   expect(html).toContain('完全离线可用')
   expect(html).toContain('扩展')
   expect(html).toContain('Java 版')
+})
+
+test('数据模板在侧栏和扩展工坊都有入口，模板库显示搜索、加工配方及结构示例', () => {
+  expect(renderToStaticMarkup(<App />)).toContain('title="数据模板"')
+  expect(renderToStaticMarkup(<ExtensionsView />)).toContain('打开数据模板')
+  const library = renderToStaticMarkup(<LabView validation={validateProject(createSampleProject())} />)
+  expect(library).toContain('aria-label="搜索数据模板"')
+  expect(library).toContain('熔炉')
+  expect(library).toContain('自定义拼图结构')
 })
 
 test('无配方时渲染空白工作台的两种新建入口', () => {

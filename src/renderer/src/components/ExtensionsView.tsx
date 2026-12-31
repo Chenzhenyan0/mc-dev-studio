@@ -22,11 +22,11 @@ function ExtensionCard({ item }: { item: StudioExtension }) {
   const setModule = useStudio((state) => state.setModule)
   const Icon = EXTENSION_ICON[item.id] ?? KIND_ICON[item.kind]
   const entry = item.entry
-  const label = entry === 'assistant' ? '打开 AI 助手' : entry === 'functions' ? '打开函数与标签' : '打开配方工作台'
+  const label = entry === 'lab' ? '打开数据模板' : entry === 'assistant' ? '打开 AI 助手' : entry === 'functions' ? '打开函数与标签' : '打开配方工作台'
   function openTool() {
     if (!active) return
     if (entry === 'assistant') setModule('assistant')
-    if (entry === 'functions' || entry === 'recipes') {
+    if (entry === 'functions' || entry === 'recipes' || entry === 'lab') {
       setModule('datapack')
       useStudio.getState().setView(entry)
     }

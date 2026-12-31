@@ -1,58 +1,59 @@
 import { AlertCircle, Braces, Check, FileArchive, FileCode2, FileJson2, FolderOutput, Info, Lightbulb, ShieldAlert } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { preservedFilePaths, projectFunctions } from '../../../shared/domain/project'
-import { compileRecipe, slotPosition } from '../../../shared/domain/recipe'
+import { compileRecipe, recipePathForVersion } from '../../../shared/domain/recipe'
 import { validateNamespace } from '../../../shared/domain/paths'
-import { recipePathForVersion } from '../../../shared/domain/recipe'
 import type { Project, ProjectValidation, RecipeDraft } from '../../../shared/domain/types'
 import { buildPackMetaRecord } from '../../../shared/minecraft/packmeta'
 import { getVersion } from '../../../shared/minecraft/versions'
 import JsonCode from './JsonCode'
 import CopyJsonButton from './CopyJsonButton'
 import LucianTabs from './LucianTabs'
-import type { PreviewTab } from '../store'
+import { useStudio, type PreviewTab } from '../store'
 
 interface PreviewPaneProps {
   project: Project
   activeRecipe: RecipeDraft | null
+  labOpen?: boolean
   validation: ProjectValidation
   tab: PreviewTab
   onTab: (tab: PreviewTab) => void
   onExport: (mode?: 'folder' | 'zip') => void
 }
 
-export default function PreviewPane({ project, activeRecipe, validation, tab, onTab, onExport }: PreviewPaneProps) {
+export default function PreviewPane({ project, activeRecipe, labOpen = false, validation, tab, onTab, onExport }: PreviewPaneProps) {
   const compile = useMemo(() => (activeRecipe ? compileRecipe(activeRecipe, project.version) : null), [activeRecipe, project.version])
   const profile = getVersion(project.version)
   const metaRecord = profile ? buildPackMetaRecord(project.version, project.description) : null
   const metaErrorMessages = validation.errors.filter((issue) => !issue.recipeId && (issue.path === 'version' || issue.path === 'description')).map((issue) => issue.message)
 
-  const recipeTabErrors = compile?.errors.map((issue) => issue.message) ?? []
-  const recipeTabWarnings = compile?.warnings.map((issue) => issue.message) ?? []
-  const isRecipeTab = tab === 'recipe'
-  const codeText = isRecipeTab
-    ? compile?.json ? JSON.stringify(compile.json, null, 2) + '\n' : ''
-    : metaRecord && metaErrorMessages.length === 0 ? JSON.stringify(metaRecord, null, 2) + '\n' : ''
+  const labId = useStudio(s => s.activeLabId)
+  const lab = labOpen ? validation.lab.find(d => d.id === labId) : undefined
+  const [selection, setSelection] = useState({ id: '', index: 0 })
+  const fileIndex = lab && selection.id === lab.id && selection.index < lab.files.length ? selection.index : 0
+  const file = lab?.files[fileIndex]
+  const isOutput = tab === 'recipe'
+  const waiting = isOutput && !(labOpen ? lab : activeRecipe)
+  const issues = labOpen ? lab?.issues : compile?.issues
+  const currentWarnings = isOutput ? issues?.filter(i => i.severity === 'warning').map(i => i.message) ?? [] : []
+  const currentErrors = isOutput ? issues?.filter(i => i.severity === 'error').map(i => i.message) ?? [] : metaErrorMessages
+  const payload = !isOutput ? metaRecord : labOpen ? file?.json : compile?.json
+  const codeText = payload && !currentErrors.length ? JSON.stringify(payload, null, 2) + '\n' : ''
   const hasCode = Boolean(codeText)
-  const currentWarnings = isRecipeTab ? recipeTabWarnings : []
-  const currentErrors = isRecipeTab
-    ? activeRecipe ? recipeTabErrors : ['还没有配方，先在左侧点击“新建配方”开始搭建。']
-    : metaErrorMessages
   const validPathParts = activeRecipe && !validateNamespace(activeRecipe.namespace) && activeRecipe.name && !activeRecipe.name.startsWith('/') && !activeRecipe.name.endsWith('/')
-  const outputPath = isRecipeTab
-    ? activeRecipe && validPathParts ? recipePathForVersion(activeRecipe, project.version) : '修正错误后生成保存路径'
-    : 'pack.mcmeta'
+  const outputPath = !isOutput ? 'pack.mcmeta' : labOpen ? file?.path ?? '等待模板生成'
+    : activeRecipe && validPathParts ? recipePathForVersion(activeRecipe, project.version) : '修正错误后生成保存路径'
   const exportBlocked = validation.errors.length > 0
   const functions = projectFunctions(project)
   const tagFiles = new Set(functions.flatMap((fn) => [fn.load ? 'load' : '', fn.tick ? 'tick' : ''].filter(Boolean))).size
-  const expectedFiles = 1 + project.recipes.length + functions.length + tagFiles + preservedFilePaths(project).length
+  const expectedFiles = 1 + project.recipes.length + functions.length + tagFiles + preservedFilePaths(project).length + validation.lab.reduce((n, item) => n + item.files.length, 0)
 
   return (
     <aside id="output-preview" className="preview-pane" aria-label="实时输出预览">
       <div className="preview-head">
         <h2><Braces size={18} />实时 JSON 预览</h2>
-        <span className={`preview-state ${hasCode ? 'valid' : isRecipeTab && !activeRecipe ? 'empty' : 'invalid'}`}>
-          <i />{hasCode ? '已同步' : isRecipeTab && !activeRecipe ? '等待配方' : '待修正'}
+        <span className={`preview-state ${hasCode ? 'valid' : waiting ? 'empty' : 'invalid'}`}>
+          <i />{hasCode ? '已同步' : waiting ? labOpen ? '等待模板' : '等待配方' : '待修正'}
         </span>
       </div>
 
@@ -62,26 +63,31 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
           value={tab}
           onChange={(id) => onTab(id as PreviewTab)}
           items={[
-            { id: 'recipe', label: <><FileJson2 size={15} />配方 JSON</> },
+            { id: 'recipe', label: <><FileJson2 size={15} />{labOpen ? '模板 JSON' : '配方 JSON'}</> },
             { id: 'meta', label: <><FileCode2 size={15} />pack.mcmeta</> }
           ]}
         />
         <CopyJsonButton key={tab} value={codeText} />
       </div>
 
+      {isOutput && lab && lab.files.length > 1 && (
+        <select className="lab-file-select" aria-label="选择模板输出文件" value={fileIndex} onChange={e => setSelection({ id: lab.id, index: Number(e.target.value) })}>
+          {lab.files.map((entry, index) => <option key={index} value={index}>{entry.path.split('/').slice(2).join('/')}</option>)}
+        </select>
+      )}
       <div className="preview-code-area">
-        {isRecipeTab && !activeRecipe ? (
+        {waiting ? (
           <div className="preview-error-state preview-waiting">
-            <FileJson2 size={32} /><strong>等待第一个配方</strong>
-            <span className="preview-error-sub">选择材料和产物后，这里将显示生成的 JSON。</span>
+            <FileJson2 size={32} /><strong>{labOpen ? '选择数据模板' : '等待第一个配方'}</strong>
+            <span className="preview-error-sub">{labOpen ? '新建或选中一个模板，查看写入数据包的文件。' : '选择材料和产物后，这里将显示生成的 JSON。'}</span>
             <button type="button" onClick={() => onTab('meta')}>查看 pack.mcmeta</button>
           </div>
         ) : hasCode ? (
-          <JsonCode value={codeText} ariaLabel={isRecipeTab ? '当前配方的 JSON 预览' : 'pack.mcmeta 的 JSON 预览'} />
+          <JsonCode value={codeText} ariaLabel={isOutput ? labOpen ? '当前模板的 JSON 预览' : '当前配方的 JSON 预览' : 'pack.mcmeta 的 JSON 预览'} />
         ) : (
           <div className="preview-error-state" role="status">
             <span className="preview-error-icon"><ShieldAlert size={26} /></span>
-            <strong>{isRecipeTab ? `还有 ${currentErrors.length} 项问题需要修正` : 'pack.mcmeta 暂时无法生成'}</strong>
+            <strong>{isOutput ? `还有 ${currentErrors.length} 项问题需要修正` : 'pack.mcmeta 暂时无法生成'}</strong>
             <span className="preview-error-sub">{'程序不会输出半成品 JSON。修正下面的问题后，预览会立即恢复：'}</span>
             <ul className="preview-error-list">
               {currentErrors.slice(0, 7).map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}
@@ -105,7 +111,7 @@ export default function PreviewPane({ project, activeRecipe, validation, tab, on
           <code title={outputPath}>{outputPath}</code>
         </div>
         <div className="preview-summary-row">
-          <span><Braces size={14} />{project.recipes.length} 个配方 · {functions.length} 个函数</span>
+          <span><Braces size={14} />{project.recipes.length} 个合成配方 · {functions.length} 个函数{project.lab?.length ? ` · ${project.lab.length} 组模板` : ''}</span>
           <span><FileArchive size={14} />预计 {expectedFiles} 个文件</span>
           <span className={exportBlocked ? 'blocked' : 'ready'}>{exportBlocked ? <AlertCircle size={14} /> : <Check size={14} />}{exportBlocked ? `${validation.errors.length} 个问题待修正` : '可导出'}</span>
         </div>

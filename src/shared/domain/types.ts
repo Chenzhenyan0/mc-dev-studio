@@ -1,3 +1,6 @@
+import type { LabDraft } from './lab/types'
+import type { LabResult } from './lab'
+
 export type RecipeKind = 'shaped' | 'shapeless'
 
 export type RecipeCategory = 'building' | 'redstone' | 'equipment' | 'misc'
@@ -77,6 +80,7 @@ export interface Project {
   namespaces: string[]
   recipes: RecipeDraft[]
   functions?: FunctionDraft[]
+  lab?: LabDraft[]
   imported?: ImportedPack
 }
 
@@ -108,6 +112,7 @@ export interface CompileResult {
 }
 
 export interface ProjectValidation {
+  lab: LabResult[]
   issues: ProjectIssue[]
   errors: ProjectIssue[]
   warnings: ProjectIssue[]

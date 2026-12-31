@@ -102,7 +102,7 @@ export default function ExportModal({ open, initialMode, project, validation, on
         <div>
           <span className="section-kicker">EXPORT DATA PACK</span>
           <h2 id="export-modal-title">导出数据包</h2>
-          <p>导出的是当前项目快照。校验不通过时不会写出任何文件；通过后会生成 <code>pack.mcmeta</code> 与 {project.recipes.length} 个配方文件。</p>
+          <p>导出的是当前项目快照。校验不通过时不会写出任何文件；通过后将写入 <code>pack.mcmeta</code>、{project.recipes.length} 个合成配方、{project.functions?.length ?? 0} 个函数和 {project.lab?.length ?? 0} 组模板。</p>
         </div>
         <ModalCloseButton onClick={close} disabled={busy} />
       </div>
@@ -118,7 +118,7 @@ export default function ExportModal({ open, initialMode, project, validation, on
           </ul>
         </div>
       ) : (
-        <div className="export-ready" role="status"><CheckCircle2 size={17} /><span><strong>校验通过。</strong>所有配方与 <code>pack.mcmeta</code> 都符合 Java {project.version} 的格式。</span></div>
+        <div className="export-ready" role="status"><CheckCircle2 size={17} /><span><strong>校验通过。</strong>已通过 Java {project.version} 对应的离线规则检查，外部资源引用及游戏行为需在游戏内确认。</span></div>
       )}
 
       {warnings.length > 0 && (

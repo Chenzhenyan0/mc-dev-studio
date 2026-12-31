@@ -50,7 +50,7 @@ export default function NamespacesView() {
     }
     setEditing(null)
     setEditError(null)
-    toast('success', `命名空间已更新为 ${editValue.trim()}`, '属于它的配方路径已同步更新。')
+    toast('success', `命名空间已更新为 ${editValue.trim()}`, '配方、函数和数据模板路径已更新。请检查命令和外部引用。')
   }
 
   function confirmDelete(name: string) {
@@ -67,7 +67,7 @@ export default function NamespacesView() {
     <div className="view-scroll">
       <div className="view-head">
         <h1>命名空间</h1>
-        <p>命名空间是数据包里的“内容归属”。导出的配方会放进 <code>data/&lt;命名空间&gt;/recipe/</code>，不同命名空间可以同名而互不冲突。</p>
+        <p>命名空间是数据包里的“内容归属”。配方、函数和数据模板位于 <code>data/&lt;命名空间&gt;/</code> 下，不同命名空间可以同名而互不冲突。</p>
       </div>
 
       <section className="panel namespace-create">
@@ -102,7 +102,7 @@ export default function NamespacesView() {
 
       <div className="namespace-list">
         {project.namespaces.map((name) => {
-          const count = project.recipes.filter((recipe) => recipe.namespace === name).length
+          const count = [...project.recipes, ...project.functions ?? [], ...project.lab ?? []].filter(item => item.namespace === name).length
           const isEditing = editing === name
           const isDeleting = deleting === name
           const isLast = project.namespaces.length <= 1
@@ -127,7 +127,7 @@ export default function NamespacesView() {
                         <button type="button" className="btn btn-ghost btn-small" onClick={() => { setEditing(null); setEditError(null) }}><X size={15} />取消</button>
                       </div>
                       {editError && <p className="field-error" role="alert"><AlertCircle size={14} /><span>{editError}</span></p>}
-                      <p className="field-hint">重命名后，这个命名空间下的 {count} 个配方会一起改用新路径。</p>
+                      <p className="field-hint">重命名后，这个命名空间下的 {count} 个条目会更新路径。请手动检查命令内的引用。</p>
                     </form>
                   ) : (
                     <>
@@ -137,7 +137,7 @@ export default function NamespacesView() {
                         {name === 'workshop' && project.namespaces[0] === name && <span className="tag green">示例默认</span>}
                       </div>
                       <code className="namespace-path">data/{name}/recipe/</code>
-                      <p>{count > 0 ? `包含 ${count} 个配方。` : '暂时没有配方，可以放心重命名或删除。'}</p>
+                      <p>{count > 0 ? `包含 ${count} 个可编辑条目。` : '没有可编辑条目。原样保留的文件路径不会改变。'}</p>
                     </>
                   )}
                 </div>
@@ -158,7 +158,7 @@ export default function NamespacesView() {
                         className="icon-text-btn danger"
                         onClick={() => setDeleting(name)}
                         disabled={count > 0 || isLast}
-                        title={isLast ? '至少保留一个命名空间' : count > 0 ? `请先把 ${count} 个配方移到其他命名空间或删除` : '删除这个空命名空间'}
+                        title={isLast ? '至少保留一个命名空间' : count > 0 ? `请先把 ${count} 个条目移到其他命名空间或删除` : '删除这个空命名空间'}
                       >
                         <Trash2 size={14} />删除
                       </button>
@@ -173,7 +173,7 @@ export default function NamespacesView() {
 
       <div className="info-strip">
         <Info size={17} />
-        <p><strong>删除规则：</strong>只有“没有配方”且不是最后一个的命名空间才能删除。想删除正在使用的命名空间，请先在配方工作台把它的配方改到别的命名空间。</p>
+        <p><strong>删除规则：</strong>至少保留一个命名空间。删除前，请先移走或删除其中的配方、函数和数据模板。原样保留的文件不会随之删除。</p>
       </div>
     </div>
   )

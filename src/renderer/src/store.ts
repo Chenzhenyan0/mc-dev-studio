@@ -1,4 +1,7 @@
 import { create } from 'zustand'
+import { createLabDraft, LAB_LIMIT, templateFor } from '../../shared/domain/lab'
+import type { LabDraft } from '../../shared/domain/lab/types'
+import { getVersion } from '../../shared/minecraft/versions'
 import type { FunctionDraft, Project, RecipeDraft, RecipeKind } from '../../shared/domain/types'
 import { createId, validateNamespace } from '../../shared/domain/paths'
 import { recipePathForVersion } from '../../shared/domain/recipe'
@@ -8,7 +11,7 @@ import { createPluginProject, type PluginCommandDefinition, type PluginProjectCo
 import { createModProject, modProfile, type ModLoader, type ModProjectConfig } from '../../shared/modules/modproject'
 import { DEFAULT_VERSION } from '../../shared/minecraft/versions'
 
-export type View = 'recipes' | 'functions' | 'namespaces' | 'settings' | 'extensions'
+export type View = 'lab' | 'recipes' | 'functions' | 'namespaces' | 'settings' | 'extensions'
 export type PreviewTab = 'recipe' | 'meta'
 export type ModuleKind = 'datapack' | 'resourcepack' | 'plugin' | 'mod' | 'assistant' | 'extensions'
 
@@ -21,6 +24,7 @@ export interface DataPackInstance {
   lastSavedAt: string | null
   activeRecipeId: string | null
   activeFunctionId: string | null
+  activeLabId: string | null
   view: View
   previewTab: PreviewTab
 }
@@ -51,6 +55,7 @@ interface StudioState {
   lastSavedAt: string | null
   activeRecipeId: string | null
   activeFunctionId: string | null
+  activeLabId: string | null
   view: View
   previewTab: PreviewTab
   toasts: ToastItem[]
@@ -84,6 +89,10 @@ interface StudioState {
   duplicateFunction: (id: string) => string | null
   updateFunction: (id: string, patch: Partial<FunctionDraft>) => void
   deleteFunction: (id: string) => void
+  addLab: (kind: string) => void
+  selectLab: (id: string | null) => void
+  updateLab: (id: string, patch: Partial<Pick<LabDraft, 'namespace' | 'name' | 'values'>>) => void
+  deleteLab: (id: string) => void
   addNamespace: (raw: string) => NamespaceMutation
   renameNamespace: (oldName: string, raw: string) => NamespaceMutation
   deleteNamespace: (name: string) => NamespaceMutation
@@ -94,6 +103,10 @@ interface StudioState {
 
 function cloneProject(project: Project): Project {
   return JSON.parse(JSON.stringify(project)) as Project
+}
+
+function initialView(project: Project): View {
+  return !project.recipes.length && project.lab?.length ? 'lab' : 'recipes'
 }
 
 function instanceRecord(project: Project, options: { saved?: boolean; path?: string | null; savedAt?: string | null } = {}): DataPackInstance {
@@ -107,7 +120,8 @@ function instanceRecord(project: Project, options: { saved?: boolean; path?: str
     lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
     activeRecipeId: project.recipes[0]?.id ?? null,
     activeFunctionId: projectFunctions(project)[0]?.id ?? null,
-    view: 'recipes',
+    activeLabId: project.lab?.[0]?.id ?? null,
+    view: initialView(project),
     previewTab: 'recipe'
   }
 }
@@ -122,6 +136,7 @@ function snapshotInstance(state: StudioState): DataPackInstance {
     lastSavedAt: state.lastSavedAt,
     activeRecipeId: state.activeRecipeId,
     activeFunctionId: state.activeFunctionId,
+    activeLabId: state.activeLabId,
     view: state.view,
     previewTab: state.previewTab
   }
@@ -148,13 +163,14 @@ export const useStudio = create<StudioState>()((set, get) => ({
   lastSavedAt: null,
   activeRecipeId: 'sample-amethyst-golden-apple',
   activeFunctionId: null,
+  activeLabId: null,
   view: 'recipes',
   previewTab: 'recipe',
   toasts: [],
 
   setModule: (module) => set({ module, view: 'recipes', previewTab: module === 'datapack' ? 'recipe' : 'meta' }),
 
-  setView: (view) => set({ view, previewTab: view === 'settings' || view === 'functions' ? 'meta' : get().previewTab }),
+  setView: (view) => set({ view, previewTab: view === 'settings' || view === 'functions' ? 'meta' : view === 'lab' ? 'recipe' : get().previewTab }),
 
   setPreviewTab: (previewTab) => set({ previewTab }),
 
@@ -183,7 +199,8 @@ export const useStudio = create<StudioState>()((set, get) => ({
       lastSavedAt: record.lastSavedAt,
       activeRecipeId: record.activeRecipeId,
       activeFunctionId: record.activeFunctionId,
-      view: 'recipes',
+      activeLabId: record.activeLabId,
+      view: record.view,
       previewTab: 'recipe'
     })
     return record.id
@@ -206,6 +223,7 @@ export const useStudio = create<StudioState>()((set, get) => ({
       lastSavedAt: target.lastSavedAt,
       activeRecipeId: target.activeRecipeId,
       activeFunctionId: target.activeFunctionId,
+      activeLabId: target.activeLabId,
       view: target.view,
       previewTab: target.previewTab
     })
@@ -231,6 +249,7 @@ export const useStudio = create<StudioState>()((set, get) => ({
         lastSavedAt: null,
         activeRecipeId: null,
         activeFunctionId: null,
+        activeLabId: null,
         view: 'recipes',
         previewTab: 'recipe'
       })
@@ -252,6 +271,7 @@ export const useStudio = create<StudioState>()((set, get) => ({
       lastSavedAt: next.lastSavedAt,
       activeRecipeId: next.activeRecipeId,
       activeFunctionId: next.activeFunctionId,
+      activeLabId: next.activeLabId,
       view: next.view,
       previewTab: next.previewTab
     })
@@ -274,7 +294,8 @@ export const useStudio = create<StudioState>()((set, get) => ({
       lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
       activeRecipeId: project.recipes[0]?.id ?? null,
       activeFunctionId: projectFunctions(project)[0]?.id ?? null,
-      view: 'recipes' as const,
+      activeLabId: project.lab?.[0]?.id ?? null,
+      view: initialView(project),
       previewTab: 'recipe' as const
     }
     set({
@@ -285,7 +306,8 @@ export const useStudio = create<StudioState>()((set, get) => ({
       lastSavedAt: saved ? (options.savedAt ?? new Date().toISOString()) : null,
       activeRecipeId: project.recipes[0]?.id ?? null,
       activeFunctionId: projectFunctions(project)[0]?.id ?? null,
-      view: 'recipes',
+      activeLabId: project.lab?.[0]?.id ?? null,
+      view: active.view,
       previewTab: 'recipe',
       instances: state.instances.map((instance) => (instance.id === state.activeInstanceId ? active : instance))
     })
@@ -476,6 +498,36 @@ export const useStudio = create<StudioState>()((set, get) => ({
     set({ project: { ...state.project, functions: remaining }, revision: state.revision + 1, activeFunctionId: active })
   },
 
+  selectLab: (id) => {
+    if (id !== null && !get().project.lab?.some(item => item.id === id)) return
+    set({ view: 'lab', activeLabId: id, previewTab: 'recipe' })
+  },
+
+  addLab: (kind) => {
+    const { project, revision, toast } = get()
+    const template = templateFor(kind)
+    const profile = getVersion(project.version)
+    if (!template || !profile || !template.supports(profile)) return toast('error', '此模板不支持当前版本')
+    if (!project.namespaces.length) return toast('error', '请先添加命名空间')
+    if ((project.lab?.length ?? 0) >= LAB_LIMIT) return toast('error', '已达到数据模板数量上限')
+    const draft = createLabDraft(template, project)
+    set({ project: { ...project, lab: [...project.lab ?? [], draft] }, revision: revision + 1, activeLabId: draft.id, view: 'lab', previewTab: 'recipe' })
+  },
+
+  updateLab: (id, patch) => get().updateProject(project => {
+    if (!project.lab?.some(item => item.id === id)) return project
+    return { ...project, lab: project.lab.map(item => item.id === id ? { ...item, ...patch } : item) }
+  }),
+
+  deleteLab: (id) => {
+    const { project, activeLabId, revision } = get()
+    const index = project.lab?.findIndex(item => item.id === id) ?? -1
+    if (index < 0) return
+    const lab = project.lab!.filter(item => item.id !== id)
+    set({ project: { ...project, lab: lab.length ? lab : undefined }, revision: revision + 1,
+      activeLabId: id === activeLabId ? lab[Math.min(index, lab.length - 1)]?.id ?? null : activeLabId })
+  },
+
   addNamespace: (raw) => {
     const value = raw.trim()
     const error = validateNamespace(value)
@@ -497,6 +549,22 @@ export const useStudio = create<StudioState>()((set, get) => ({
     get().updateProject((current) => ({
       ...current,
       namespaces: current.namespaces.map((namespace) => (namespace === oldName ? value : namespace)),
+      functions: current.functions?.map(fn => fn.namespace === oldName ? { ...fn, namespace: value } : fn),
+      lab: current.lab?.map(item => {
+        const values = { ...item.values }
+        for (const field of templateFor(item.kind)?.fields ?? []) {
+          // 下拉项是模板指定的固定 ID，不随项目命名空间改名。
+          if (!field.reference || field.options) continue
+          const raw = values[field.key]
+          const prefix = raw.startsWith('#') ? '#' : ''
+          if (raw.startsWith(prefix + oldName + ':')) {
+            const renamed = prefix + value + raw.slice(prefix.length + oldName.length)
+            // 未填完的无效草稿也必须能按原字段长度上限保存、重开。
+            if (renamed.length <= 256) values[field.key] = renamed
+          }
+        }
+        return { ...item, values, namespace: item.namespace === oldName ? value : item.namespace }
+      }),
       recipes: current.recipes.map((recipe) => recipe.namespace === oldName
         ? { ...recipe, namespace: value, sourcePath: recipe.sourcePath ? recipePathForVersion({ namespace: value, name: recipe.name }, current.version) : recipe.sourcePath }
         : recipe)
@@ -508,6 +576,9 @@ export const useStudio = create<StudioState>()((set, get) => ({
     const project = get().project
     if (!project.namespaces.includes(name)) return { ok: false, error: `找不到命名空间“${name}”。` }
     if (project.namespaces.length <= 1) return { ok: false, error: '至少需要保留一个命名空间。' }
+    if (project.lab?.some(item => item.namespace === name) || project.functions?.some(fn => fn.namespace === name)) {
+      return { ok: false, error: '此命名空间下还有函数或数据模板，请先移动或删除。' }
+    }
     const used = project.recipes.filter((recipe) => recipe.namespace === name).length
     if (used > 0) return { ok: false, error: `命名空间“${name}”下还有 ${used} 个配方。请先删除这些配方，或在“配方工作台”中把它们改到其他命名空间。` }
     get().updateProject((current) => ({ ...current, namespaces: current.namespaces.filter((namespace) => namespace !== name) }))

@@ -7,6 +7,7 @@ import {
   validateNamespace,
   validateProjectName
 } from './paths'
+import { compileLab } from './lab'
 import { compileFunction, functionPathForVersion, functionTagPathForVersion } from './functions'
 import { compileRecipe, recipePathForVersion } from './recipe'
 import type { FunctionDraft, Project, ProjectIssue, ProjectValidation, RecipeDraft, RecipeKind } from './types'
@@ -311,9 +312,11 @@ export function validateProject(project: Project): ProjectValidation {
     }
   }
 
+  const lab = compileLab(project, [...preserved, ...pathOwners.keys(), ...functionPathOwners.keys()])
+  for (const result of lab) issues.push(...result.issues)
   const errors = issues.filter((issue) => issue.severity === 'error')
   const warnings = issues.filter((issue) => issue.severity === 'warning')
-  return { issues, errors, warnings, recipeIssues, functionIssues }
+  return { issues, errors, warnings, recipeIssues, functionIssues, lab }
 }
 
 export function normalizedProject(project: Project): Project {

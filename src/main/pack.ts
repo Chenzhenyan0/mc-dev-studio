@@ -43,6 +43,15 @@ export function buildPack(project: Project): BuiltPack {
     generatedPaths.push(rel)
   }
 
+  for (const draft of validation.lab) {
+    for (const file of draft.files) {
+      const rel = assertSafeRelativePath(file.path)
+      if (files.has(rel)) throw new Error(`导出路径重复：${rel}`)
+      files.set(rel, jsonBuffer(file.json))
+      generatedPaths.push(rel)
+    }
+  }
+
   const functions = projectFunctions(project)
   for (const fn of functions) {
     const compiled = compileFunction(fn, project.version)

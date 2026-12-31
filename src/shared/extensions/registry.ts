@@ -120,12 +120,13 @@ export const EXTENSIONS: StudioExtension[] = [
   },
   {
     id: 'data-pack.recipe-types',
-    title: '数据包 · 更多配方类型',
+    title: '数据包 · 数据模板',
     kind: 'data-pack',
-    status: 'planned',
-    summary: '在现有有序/无序合成之外，规划熔炉、切石机、锻造与营火等配方类型。',
-    boundary: '扩展 src/shared/domain/recipe.ts 与配方工作台表单',
-    capabilities: ['熔炉与烟熏', '切石机', '锻造与营火']
+    status: 'available',
+    summary: '从熔炉配方、拼图结构等示例开始，填写参数并预览每个输出文件。可选模板随 Java 版版本变化。',
+    boundary: 'src/shared/domain/lab/ + 数据包导出',
+    capabilities: ['熔炉、高炉、烟熏炉与营火', '切石机与锻造', '世界生成与结构引用', '多文件 JSON 预览', '随 .mcstudio 保存草稿'],
+    entry: 'lab'
   },
   {
     id: 'data-pack.function',

@@ -94,6 +94,7 @@ test('数据包工作台与函数编辑器已注册为可用扩展，其他工�
   expect(EXTENSIONS.find((item) => item.id === 'resource-pack.editor')?.status).toBe('planned')
   expect(EXTENSIONS.find((item) => item.id === 'mod.multiloader')?.status).toBe('planned')
   expect(EXTENSIONS.find((item) => item.id === 'data-pack.function')?.status).toBe('available')
+  expect(AVAILABLE_EXTENSIONS.find((item) => item.id === 'data-pack.recipe-types')?.entry).toBe('lab')
   expect(PLANNED_EXTENSIONS.length).toBeGreaterThanOrEqual(5)
 })
 
